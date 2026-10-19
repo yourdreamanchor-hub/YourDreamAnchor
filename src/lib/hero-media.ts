@@ -15,13 +15,14 @@ export type HeroFilm = {
   mobilePoster?: string
 }
 
-const additionalFilms: HeroFilm[] = ['sangeet', 'haldi', 'games'].map((id) => ({
+// Rebuilt by scripts/build-hero-films.mjs from the original iPhone footage.
+const additionalFilms: HeroFilm[] = ['mehendi', 'sangeet', 'games', 'haldi'].map((id) => ({
   id,
   label: id.charAt(0).toUpperCase() + id.slice(1),
-  src: `/media/hero-${id}-desktop-v1.mp4`,
-  poster: `/media/hero-${id}-desktop-v1-poster.jpg`,
-  mobileSrc: `/media/hero-${id}-mobile-v1.mp4`,
-  mobilePoster: `/media/hero-${id}-mobile-v1-poster.jpg`,
+  src: `/media/hero-${id}-desktop-v2.mp4`,
+  poster: `/media/hero-${id}-desktop-v2-poster.jpg`,
+  mobileSrc: `/media/hero-${id}-mobile-v2.mp4`,
+  mobilePoster: `/media/hero-${id}-mobile-v2-poster.jpg`,
 }))
 
 /** Use the approved export for the original film; new CMS uploads keep their own video and poster. */
@@ -31,7 +32,7 @@ export function heroMedia(src?: string, poster?: string): { src?: string; poster
   return { src, poster }
 }
 
-/** Curated films accompany the approved opener. A different CMS selection remains its own film. */
+/** Curated films surround the approved wedding film. A different CMS selection remains its own film. */
 export function heroFilms(
   src?: string,
   poster?: string,
@@ -55,7 +56,9 @@ export function heroFilms(
   }
   const opening = heroMedia(src, poster)
   if (opening.src === approvedHero.src) {
-    return [{ ...opening, id: 'wedding', label: 'Wedding' }, ...additionalFilms]
+    // Mehendi and Sangeet open the hero; Haldi always closes it.
+    const [haldi] = additionalFilms.slice(-1)
+    return [...additionalFilms.slice(0, -1), { ...opening, id: 'wedding', label: 'Wedding' }, haldi]
   }
   return [{ ...opening, id: 'custom', label: 'Highlights' }]
 }

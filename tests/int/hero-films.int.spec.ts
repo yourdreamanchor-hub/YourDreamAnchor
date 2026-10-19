@@ -67,10 +67,20 @@ describe('the curated hero films', () => {
     expect(play).toHaveBeenCalled()
   })
 
+  it('opens with Mehendi and Sangeet and closes with Haldi', () => {
+    expect(films.map((film) => film.id)).toEqual([
+      'mehendi',
+      'sangeet',
+      'games',
+      'wedding',
+      'haldi',
+    ])
+  })
+
   it('loads only the opening film before another is requested', () => {
     const view = mount()
     expect(view.container.querySelectorAll('video')).toHaveLength(1)
-    expect(video(view.container, 0).getAttribute('src')).toBe('/media/hero-quality-v1.mp4')
+    expect(video(view.container, 0).getAttribute('src')).toBe('/media/hero-mehendi-desktop-v2.mp4')
     expect(play).not.toHaveBeenCalled()
     act(() => VisibilityObserver.current.enter(true))
     expect(play).toHaveBeenCalled()
@@ -81,7 +91,7 @@ describe('the curated hero films', () => {
     const view = mount()
     act(() => VisibilityObserver.current.enter(true))
     fireEvent.click(view.getByRole('button', { name: 'Show sangeet film' }))
-    expect(active(view.container)).toBe('wedding')
+    expect(active(view.container)).toBe('mehendi')
     expect(view.container.querySelectorAll('video')).toHaveLength(2)
     await decode(video(view.container, 1))
     expect(active(view.container)).toBe('sangeet')
@@ -108,8 +118,8 @@ describe('the curated hero films', () => {
     fireEvent.loadedData(superseded)
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
     await act(async () => finish!())
-    expect(active(view.container)).toBe('wedding')
-    await decode(video(view.container, 3))
+    expect(active(view.container)).toBe('mehendi')
+    await decode(video(view.container, 2))
     expect(active(view.container)).toBe('games')
   })
 
@@ -162,7 +172,7 @@ describe('the curated hero films', () => {
     expect(view.container.querySelectorAll('video')).toHaveLength(1)
     expect(view.getByRole('button', { name: 'Play hero films' })).toBeTruthy()
     fireEvent.click(view.getByRole('button', { name: 'Play hero films' }))
-    fireEvent.focus(view.getByRole('button', { name: 'Show wedding film' }))
+    fireEvent.focus(view.getByRole('button', { name: 'Show sangeet film' }))
     fireEvent.ended(video(view.container, 0))
     expect(view.container.querySelectorAll('video')).toHaveLength(1)
   })
@@ -185,22 +195,22 @@ describe('the curated hero films', () => {
     phone.matches = true
     const view = mount()
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
-    expect(video(view.container, 3).getAttribute('src')).toBe('/media/hero-games-mobile-v1.mp4')
-    expect(video(view.container, 3).getAttribute('poster')).toBe(
-      '/media/hero-games-mobile-v1-poster.jpg',
+    expect(video(view.container, 2).getAttribute('src')).toBe('/media/hero-games-mobile-v2.mp4')
+    expect(video(view.container, 2).getAttribute('poster')).toBe(
+      '/media/hero-games-mobile-v2-poster.jpg',
     )
-    await decode(video(view.container, 3))
+    await decode(video(view.container, 2))
     expect(active(view.container)).toBe('games')
   })
 
   it('holds the current film on a loading error and allows another selection', async () => {
     const view = mount()
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
-    fireEvent.error(video(view.container, 3))
-    expect(active(view.container)).toBe('wedding')
+    fireEvent.error(video(view.container, 2))
+    expect(active(view.container)).toBe('mehendi')
     expect(view.getByRole('status').textContent).toContain('Film unavailable')
     fireEvent.click(view.getByRole('button', { name: 'Show haldi film' }))
-    await decode(video(view.container, 2))
+    await decode(video(view.container, 4))
     expect(active(view.container)).toBe('haldi')
     expect(view.queryByRole('status')).toBeNull()
   })
@@ -210,7 +220,7 @@ describe('the curated hero films', () => {
     const view = mount()
     fireEvent.click(view.getByRole('button', { name: 'Show sangeet film' }))
     act(() => vi.advanceTimersByTime(8000))
-    expect(active(view.container)).toBe('wedding')
+    expect(active(view.container)).toBe('mehendi')
     expect(view.getByRole('status')).toBeTruthy()
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
     expect(vi.getTimerCount()).toBeGreaterThan(0)

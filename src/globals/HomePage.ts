@@ -63,10 +63,11 @@ export const HomePage: GlobalConfig = {
                   type: 'array',
                   maxRows: 8,
                   defaultValue: [
-                    { label: 'Wedding', source: 'wedding', enabled: true },
+                    { label: 'Mehendi', source: 'mehendi', enabled: true },
                     { label: 'Sangeet', source: 'sangeet', enabled: true },
-                    { label: 'Haldi', source: 'haldi', enabled: true },
                     { label: 'Games', source: 'games', enabled: true },
+                    { label: 'Wedding', source: 'wedding', enabled: true },
+                    { label: 'Haldi', source: 'haldi', enabled: true },
                   ],
                   admin: {
                     description:
@@ -87,6 +88,7 @@ export const HomePage: GlobalConfig = {
                         { label: 'Sangeet — approved film', value: 'sangeet' },
                         { label: 'Haldi — approved film', value: 'haldi' },
                         { label: 'Games — approved film', value: 'games' },
+                        { label: 'Mehendi — approved film', value: 'mehendi' },
                         { label: 'Your upload', value: 'upload' },
                       ],
                     },

@@ -24,6 +24,30 @@ const prefersPause = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(connection()?.saveData)
 const isPhone = () => window.matchMedia('(max-width: 800px)').matches
 const serverPreference = () => false
+const blocked = (reason: unknown) =>
+  reason instanceof DOMException && reason.name === 'NotAllowedError'
+
+/** Ease a departing film's sound out over the dissolve; volume is read-only on iOS, so mute there. */
+const fadeOut = (video: HTMLVideoElement, fades: WeakMap<HTMLVideoElement, () => void>) => {
+  if (video.muted || fades.has(video)) return
+  const from = video.volume
+  const started = performance.now()
+  let frame = 0
+  const finish = () => {
+    cancelAnimationFrame(frame)
+    fades.delete(video)
+    video.muted = true
+    video.volume = from
+  }
+  const step = (now: number) => {
+    const progress = Math.min(1, Math.max(0, (now - started) / 600))
+    video.volume = from * (1 - progress)
+    if (progress < 1) frame = requestAnimationFrame(step)
+    else finish()
+  }
+  fades.set(video, finish)
+  frame = requestAnimationFrame(step)
+}
 const subscribePhone = (changed: () => void) => {
   const query = window.matchMedia('(max-width: 800px)')
   query.addEventListener('change', changed)
@@ -53,6 +77,10 @@ export function HeroFilms({
     previous: null,
   })
   const [playOverride, setPlaying] = useState<boolean | null>(null)
+  // Browsers only allow sound after a visitor asks for it, so every visit starts muted.
+  const [sound, setSound] = useState(false)
+  const soundOn = useRef(false)
+  const fades = useRef(new WeakMap<HTMLVideoElement, () => void>())
   const subscribePreference = useCallback(
     (changed: () => void) => {
       const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -99,6 +127,21 @@ export function HeroFilms({
     setError('Film unavailable. Choose another.')
   }
 
+  const hear = (video: HTMLVideoElement, audible: boolean) => {
+    fades.current.get(video)?.()
+    video.muted = !audible
+  }
+
+  /** Play with sound when it is on; if the browser refuses, carry on muted rather than stopping. */
+  const start = (video: HTMLVideoElement) =>
+    video.play().catch((reason: unknown) => {
+      if (!blocked(reason) || video.muted) throw reason
+      soundOn.current = false
+      setSound(false)
+      video.muted = true
+      return video.play()
+    })
+
   const prepareFilm = (index: number, video: HTMLVideoElement) => {
     if (pending.current !== index) {
       updatePlayback.current()
@@ -120,8 +163,8 @@ export function HeroFilms({
       setSelection((current) => ({ active: index, previous: current.active, pending: null }))
     }
     if (playing && visible.current && !document.hidden) {
-      video
-        .play()
+      hear(video, soundOn.current && films[index].audio !== false)
+      start(video)
         .then(reveal)
         .catch((reason: unknown) => {
           if (pending.current === index && source === video.src) {
@@ -155,7 +198,7 @@ export function HeroFilms({
     )
     if (current) {
       current.loop = true
-      current.play().catch(() => {})
+      start(current).catch(() => {})
     }
   }
 
@@ -174,11 +217,24 @@ export function HeroFilms({
     if (observer) observer.observe(element)
     else visible.current = true
     document.addEventListener('visibilitychange', onVisibility)
+    // Another soundtrack on the page (a Moments reel, for instance) takes over from the hero.
+    const onOtherMedia = (event: Event) => {
+      const media = event.target
+      if (media instanceof HTMLMediaElement && !media.muted && !element.contains(media)) {
+        soundOn.current = false
+        setSound(false)
+        element.querySelectorAll('video').forEach((video) => hear(video, false))
+      }
+    }
+    document.addEventListener('play', onOtherMedia, true)
+    document.addEventListener('volumechange', onOtherMedia, true)
     return () => {
       alive.current = false
       pending.current = null
       observer?.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
+      document.removeEventListener('play', onOtherMedia, true)
+      document.removeEventListener('volumechange', onOtherMedia, true)
       element.querySelectorAll('video').forEach((video) => video.pause())
     }
   }, [])
@@ -190,12 +246,17 @@ export function HeroFilms({
         const canPlay = playing && visible.current && !document.hidden
         if (index === selection.active && canPlay) {
           video.loop = focused || films.length === 1
-          video.play().catch(() => {})
-        } else if (index !== selection.previous || !canPlay) video.pause()
+          hear(video, sound && films[index].audio !== false)
+          start(video).catch(() => {})
+        } else if (index === selection.previous && canPlay) fadeOut(video, fades.current)
+        else {
+          hear(video, false)
+          video.pause()
+        }
       })
     }
     updatePlayback.current()
-  }, [selection, playing, focused, mobile, films.length])
+  }, [selection, playing, focused, mobile, films, sound])
 
   useEffect(() => {
     if (selection.previous === null) return
@@ -218,6 +279,25 @@ export function HeroFilms({
     // The requested film owns this deadline; changes in playback mode must not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection.pending, mobile])
+
+  const silent = films[selection.active]?.audio === false
+  const anySound = films.some((film) => film.src && film.audio !== false)
+  const toggleSound = () => {
+    if (silent) return
+    const next = !sound
+    soundOn.current = next
+    setSound(next)
+    const video = stage.current?.querySelector<HTMLVideoElement>(
+      `video[data-film-index="${selection.active}"]`,
+    )
+    if (!video) return
+    // Unmute inside the click itself: Safari only grants sound to a direct visitor gesture.
+    hear(video, next)
+    if (next && !playing) {
+      setPlaying(true)
+      start(video).catch(() => {})
+    }
+  }
 
   const opening = films[0]
   // Fetch the first visible cover early, without downloading both phone and desktop covers.
@@ -294,34 +374,75 @@ export function HeroFilms({
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
         }}
       >
-        {films.length > 1 &&
-          films.map((film, index) => (
+        {films.length > 1 && (
+          <div className="hero__film-list">
+            {films.map((film, index) => (
+              <button
+                key={film.id}
+                className="hero__film-choice"
+                type="button"
+                aria-label={`Show ${film.label.toLowerCase()} film`}
+                aria-pressed={selection.active === index}
+                aria-busy={selection.pending === index || undefined}
+                onClick={() => requestFilm(index)}
+              >
+                {film.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="hero__controls">
+          <button
+            className="hero__playback"
+            type="button"
+            aria-label={playing ? 'Pause hero films' : 'Play hero films'}
+            onClick={() => setPlaying(!playing)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              {playing ? (
+                <path d="M5 3v10M11 3v10" stroke="currentColor" strokeWidth="1.75" />
+              ) : (
+                <path d="m5 3 8 5-8 5V3Z" fill="currentColor" />
+              )}
+            </svg>
+          </button>
+          {anySound && (
             <button
-              key={film.id}
-              className="hero__film-choice"
+              className="hero__sound"
               type="button"
-              aria-label={`Show ${film.label.toLowerCase()} film`}
-              aria-pressed={selection.active === index}
-              aria-busy={selection.pending === index || undefined}
-              onClick={() => requestFilm(index)}
+              aria-label={
+                silent
+                  ? `The ${films[selection.active].label.toLowerCase()} film has no sound`
+                  : sound
+                    ? 'Mute hero films'
+                    : 'Turn on hero film sound'
+              }
+              aria-pressed={silent ? undefined : sound}
+              aria-disabled={silent || undefined}
+              title={silent ? 'This film has no sound' : undefined}
+              onClick={toggleSound}
             >
-              {film.label}
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 6h2.25L8 3.25v9.5L4.75 10H2.5V6Z" fill="currentColor" />
+                {sound && !silent ? (
+                  <path
+                    d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.25 3.75a6 6 0 0 1 0 8.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                ) : (
+                  <path
+                    d="m10.5 6 3.5 4m0-4-3.5 4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                )}
+              </svg>
             </button>
-          ))}
-        <button
-          className="hero__playback"
-          type="button"
-          aria-label={playing ? 'Pause hero films' : 'Play hero films'}
-          onClick={() => setPlaying(!playing)}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            {playing ? (
-              <path d="M5 3v10M11 3v10" stroke="currentColor" strokeWidth="1.75" />
-            ) : (
-              <path d="m5 3 8 5-8 5V3Z" fill="currentColor" />
-            )}
-          </svg>
-        </button>
+          )}
+        </div>
         {error && (
           <p className="hero__film-status" role="status">
             {error}

@@ -4,6 +4,7 @@ import { mediaUrl } from './media'
 const approvedHero = {
   src: '/media/hero-quality-v1.mp4',
   poster: '/media/hero-quality-v1-poster.jpg',
+  audio: false,
 }
 
 export type HeroFilm = {
@@ -13,6 +14,8 @@ export type HeroFilm = {
   poster?: string
   mobileSrc?: string
   mobilePoster?: string
+  /** False when the film is known to have no soundtrack; unknown for CMS uploads. */
+  audio?: boolean
 }
 
 // Rebuilt by scripts/build-hero-films.mjs from the original iPhone footage.
@@ -23,10 +26,14 @@ const additionalFilms: HeroFilm[] = ['mehendi', 'sangeet', 'games', 'haldi'].map
   poster: `/media/hero-${id}-desktop-v2-poster.jpg`,
   mobileSrc: `/media/hero-${id}-mobile-v2.mp4`,
   mobilePoster: `/media/hero-${id}-mobile-v2-poster.jpg`,
+  audio: true,
 }))
 
 /** Use the approved export for the original film; new CMS uploads keep their own video and poster. */
-export function heroMedia(src?: string, poster?: string): { src?: string; poster?: string } {
+export function heroMedia(
+  src?: string,
+  poster?: string,
+): Pick<HeroFilm, 'src' | 'poster' | 'audio'> {
   const filename = src?.split(/[?#]/)[0].split('/').pop()
   if (filename === 'hero-loop.mp4' || filename === 'hero-loop-1.mp4') return approvedHero
   return { src, poster }
@@ -49,6 +56,7 @@ export function heroFilms(
           poster: mediaUrl(row.poster, 'wide') || preset?.poster,
           mobileSrc: mediaUrl(row.mobileVideo) || preset?.mobileSrc,
           mobilePoster: mediaUrl(row.mobilePoster, 'wide') || preset?.mobilePoster,
+          audio: preset?.audio,
         }
         return film.src ? [{ ...film, id: row.id || `film-${index}`, label: row.label }] : []
       })

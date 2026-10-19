@@ -2,10 +2,10 @@
  * Rebuild the curated hero films and full-length event reels from the locally held originals.
  *
  * Originals live in media-import/originals (git-ignored). iPhone HDR (HLG) footage is tone-mapped
- * to SDR with VideoToolbox, so this script needs macOS. Hero films are silent, 30 fps loops; the
- * reels keep their audio and are written to media-import/reels for upload through the CMS.
+ * to SDR with VideoToolbox, so this script needs macOS. Hero films are 30 fps loops with
+ * loudness-normalised audio (they start muted on the site); the reels keep their original audio and are written to media-import/reels for upload through the CMS.
  */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,6 +101,27 @@ const h264 = (crf, maxrate) => [
   '-movflags',
   '+faststart',
 ]
+const loudness = 'I=-16:TP=-1.5:LRA=11'
+/** First loudnorm pass: measure the clip so the second pass can normalise it exactly. */
+const measure = (input, start, duration) => {
+  const { stderr } = spawnSync('ffmpeg', [
+    '-hide_banner',
+    '-ss',
+    String(start),
+    '-t',
+    String(duration),
+    '-i',
+    input,
+    '-vn',
+    '-af',
+    `loudnorm=${loudness}:print_format=json`,
+    '-f',
+    'null',
+    '-',
+  ])
+  const m = JSON.parse(stderr.toString().match(/\{[^{}]*"input_i"[^{}]*\}/)[0])
+  return `measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`
+}
 const poster = (video, at, file) =>
   run(['-ss', String(at), '-i', video, '-frames:v', '1', '-q:v', '3', '-y', file])
 const megabytes = (file) => (fs.statSync(file).size / 1e6).toFixed(1)
@@ -111,6 +132,7 @@ if (!onlyReels) {
   for (const clip of clips) {
     const input = original(clip.source)
     if (!fs.existsSync(input)) throw new Error(`Original footage is missing: ${input}`)
+    const measured = measure(input, clip.start, clip.duration)
     for (const device of ['desktop', 'mobile']) {
       const crop = device === 'desktop' ? clip.desktopCrop : clip.mobileCrop
       const dimensions =
@@ -128,7 +150,15 @@ if (!onlyReels) {
         input,
         '-vf',
         filter,
-        '-an',
+        // Even loudness across films, with fades so rotations never click or jump in volume.
+        '-af',
+        `loudnorm=${loudness}:${measured},aresample=48000,afade=t=in:d=0.4,afade=t=out:st=${clip.duration - 1.5}:d=1.5`,
+        '-c:a',
+        'aac',
+        '-b:a',
+        '128k',
+        '-ac',
+        '2',
         ...h264(device === 'desktop' ? 20 : 22, device === 'desktop' ? '5M' : '4.5M'),
         '-y',
         video,
@@ -156,7 +186,7 @@ if (!onlyReels) {
     JSON.stringify(
       {
         encoding:
-          'H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, no audio, fast start',
+          'H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, AAC 128 kbps audio at -16 LUFS with fades, fast start',
         note: 'HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled except the 4K games film, which is downscaled.',
         exports,
       },

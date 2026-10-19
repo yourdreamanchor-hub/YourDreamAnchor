@@ -1,5 +1,5 @@
 {
-  "encoding": "H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, no audio, fast start",
+  "encoding": "H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, AAC 128 kbps audio at -16 LUFS with fades, fast start",
   "note": "HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled except the 4K games film, which is downscaled.",
   "exports": [
     {
@@ -20,7 +20,7 @@
       ],
       "video": "public/media/hero-haldi-desktop-v2.mp4",
       "poster": "public/media/hero-haldi-desktop-v2-poster.jpg",
-      "bytes": 7938505
+      "bytes": 8152271
     },
     {
       "name": "haldi",
@@ -40,7 +40,7 @@
       ],
       "video": "public/media/hero-haldi-mobile-v2.mp4",
       "poster": "public/media/hero-haldi-mobile-v2-poster.jpg",
-      "bytes": 7112617
+      "bytes": 7326147
     },
     {
       "name": "mehendi",
@@ -60,7 +60,7 @@
       ],
       "video": "public/media/hero-mehendi-desktop-v2.mp4",
       "poster": "public/media/hero-mehendi-desktop-v2-poster.jpg",
-      "bytes": 7903940
+      "bytes": 8106410
     },
     {
       "name": "mehendi",
@@ -80,7 +80,7 @@
       ],
       "video": "public/media/hero-mehendi-mobile-v2.mp4",
       "poster": "public/media/hero-mehendi-mobile-v2-poster.jpg",
-      "bytes": 7130159
+      "bytes": 7345968
     },
     {
       "name": "sangeet",
@@ -100,7 +100,7 @@
       ],
       "video": "public/media/hero-sangeet-desktop-v2.mp4",
       "poster": "public/media/hero-sangeet-desktop-v2-poster.jpg",
-      "bytes": 5864035
+      "bytes": 6032877
     },
     {
       "name": "sangeet",
@@ -120,7 +120,7 @@
       ],
       "video": "public/media/hero-sangeet-mobile-v2.mp4",
       "poster": "public/media/hero-sangeet-mobile-v2-poster.jpg",
-      "bytes": 5982425
+      "bytes": 6150964
     },
     {
       "name": "games",
@@ -140,7 +140,7 @@
       ],
       "video": "public/media/hero-games-desktop-v2.mp4",
       "poster": "public/media/hero-games-desktop-v2-poster.jpg",
-      "bytes": 7931286
+      "bytes": 8167355
     },
     {
       "name": "games",
@@ -160,7 +160,7 @@
       ],
       "video": "public/media/hero-games-mobile-v2.mp4",
       "poster": "public/media/hero-games-mobile-v2-poster.jpg",
-      "bytes": 7168959
+      "bytes": 7371373
     }
   ]
 }

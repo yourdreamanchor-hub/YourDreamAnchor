@@ -229,6 +229,80 @@ describe('the curated hero films', () => {
     expect(VisibilityObserver.current.targets.size).toBe(0)
   })
 
+  it('starts muted and lets a visitor turn the sound on and off', () => {
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    const opening = video(view.container, 0)
+    expect(opening.muted).toBe(true)
+    fireEvent.click(view.getByRole('button', { name: 'Turn on hero film sound' }))
+    expect(opening.muted).toBe(false)
+    const mute = view.getByRole('button', { name: 'Mute hero films' })
+    expect(mute.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(mute)
+    expect(opening.muted).toBe(true)
+  })
+
+  it('keeps the sound on as the films rotate', async () => {
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    fireEvent.click(view.getByRole('button', { name: 'Turn on hero film sound' }))
+    fireEvent.ended(video(view.container, 0))
+    await decode(video(view.container, 1))
+    expect(active(view.container)).toBe('sangeet')
+    expect(video(view.container, 1).muted).toBe(false)
+  })
+
+  it('starts paused films when a visitor asks for sound', () => {
+    const view = render(React.createElement(HeroFilms, { films, autoPlay: false }))
+    act(() => VisibilityObserver.current.enter(true))
+    expect(play).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole('button', { name: 'Turn on hero film sound' }))
+    expect(play).toHaveBeenCalled()
+    expect(view.getByRole('button', { name: 'Pause hero films' })).toBeTruthy()
+  })
+
+  it('falls back to muted playback when the browser refuses sound', async () => {
+    play.mockImplementation(function (this: HTMLMediaElement) {
+      return this.muted
+        ? Promise.resolve()
+        : Promise.reject(new DOMException('Sound needs a gesture', 'NotAllowedError'))
+    })
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    await act(async () => {
+      fireEvent.click(view.getByRole('button', { name: 'Turn on hero film sound' }))
+    })
+    expect(video(view.container, 0).muted).toBe(true)
+    expect(view.getByRole('button', { name: 'Turn on hero film sound' })).toBeTruthy()
+    expect(view.getByRole('button', { name: 'Pause hero films' })).toBeTruthy()
+  })
+
+  it('hands the sound over when another video on the page starts playing', () => {
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    fireEvent.click(view.getByRole('button', { name: 'Turn on hero film sound' }))
+    const reel = document.createElement('video')
+    document.body.append(reel)
+    act(() => {
+      reel.dispatchEvent(new Event('play'))
+    })
+    expect(video(view.container, 0).muted).toBe(true)
+    expect(view.getByRole('button', { name: 'Turn on hero film sound' })).toBeTruthy()
+    reel.remove()
+  })
+
+  it('says when the current film has no soundtrack', () => {
+    const lineup = heroFilms(undefined, undefined, [
+      { id: 'w', label: 'Wedding', source: 'wedding' },
+      { id: 'h', label: 'Haldi', source: 'haldi' },
+    ])
+    const view = render(React.createElement(HeroFilms, { films: lineup }))
+    const button = view.getByRole('button', { name: 'The wedding film has no sound' })
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(button)
+    expect(video(view.container, 0).muted).toBe(true)
+  })
+
   it('keeps a custom CMS video and a poster-only hero independent of the curated lineup', () => {
     expect(heroFilms('https://example.com/new-film.mp4', '/custom.jpg')).toEqual([
       {

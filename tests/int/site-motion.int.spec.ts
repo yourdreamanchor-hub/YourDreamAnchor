@@ -366,7 +366,11 @@ describe('the approved hero film preserves future CMS edits', () => {
     for (const filename of ['hero-loop.mp4', 'hero-loop-1.mp4']) {
       expect(
         heroMedia(`https://storage.example/yourdreamanchor/${filename}?v=1`, '/old.jpg'),
-      ).toEqual({ src: '/media/hero-quality-v1.mp4', poster: '/media/hero-quality-v1-poster.jpg' })
+      ).toEqual({
+        src: '/media/hero-quality-v1.mp4',
+        poster: '/media/hero-quality-v1-poster.jpg',
+        audio: false,
+      })
     }
   })
 

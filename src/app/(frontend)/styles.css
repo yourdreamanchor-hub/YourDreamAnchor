@@ -736,8 +736,21 @@ html:has(main :target) .brand-intro {
   pointer-events: none;
 }
 
+.hero__film-list {
+  display: flex;
+  gap: inherit;
+  min-width: 0;
+}
+
+.hero__controls {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .hero__film-choice,
-.hero__playback {
+.hero__playback,
+.hero__sound {
   min-height: 44px;
   padding: 8px 10px;
   border: 0;
@@ -765,25 +778,38 @@ html:has(main :target) .brand-intro {
 }
 
 .hero__film-choice:active,
-.hero__playback:active {
+.hero__playback:active,
+.hero__sound:not([aria-disabled='true']):active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hero__film-choice:hover,
-  .hero__playback:hover {
+  .hero__playback:hover,
+  .hero__sound:not([aria-disabled='true']):hover {
     color: var(--ink);
     border-color: var(--ink);
   }
 }
 
-.hero__playback {
+.hero__playback,
+.hero__sound {
   display: grid;
   place-items: center;
   width: 40px;
   flex-shrink: 0;
   border: 1px solid rgb(246 238 226 / 0.28);
   border-radius: 8px;
+}
+
+.hero__sound[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.hero__sound[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .hero__film-status {
@@ -913,6 +939,23 @@ html:has(main :target) .brand-intro {
   .hero__films {
     bottom: max(80px, calc(64px + env(safe-area-inset-bottom)));
     gap: 8px;
+  }
+
+  /* Film names scroll sideways on narrow phones; playback and sound stay in reach. */
+  .hero__film-list {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+
+  .hero__film-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hero__film-choice {
+    flex-shrink: 0;
   }
 
   .hero__film-choice {

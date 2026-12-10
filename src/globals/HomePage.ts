@@ -224,14 +224,6 @@ export const HomePage: GlobalConfig = {
                   name: 'portrait',
                   admin: { description: 'Portrait photo of Akshay (tall photos work best).' },
                 }),
-                imageField({
-                  name: 'portraitWide',
-                  label: 'Full-length photo (phones)',
-                  admin: {
-                    description:
-                      'Optional. On phones the portrait opens on this wider shot and moves in to the portrait above as visitors scroll. Use a photo from the same moment, taken from further back.',
-                  },
-                }),
                 { name: 'signature', type: 'text' },
               ],
             },
@@ -359,9 +351,28 @@ export const HomePage: GlobalConfig = {
                     description: 'Wide image with quiet, dark space behind the heading.',
                   },
                 }),
+                {
+                  name: 'reels',
+                  label: 'Game reels',
+                  type: 'relationship',
+                  relationTo: 'reels',
+                  hasMany: true,
+                  maxRows: 6,
+                  filterOptions: {
+                    category: { equals: 'games' },
+                    mediaSource: { equals: 'upload' },
+                  },
+                  admin: {
+                    description:
+                      'Played in the phone frame with sound on request; visitors switch between them. Choose uploaded Games & Fun event videos and drag to reorder. Leave empty to use the single video below.',
+                  },
+                },
                 videoField({
                   name: 'video',
-                  admin: { description: 'Shown inside the phone frame. Vertical video.' },
+                  admin: {
+                    description:
+                      'Shown inside the phone frame when no game reels are chosen. Vertical video.',
+                  },
                 }),
                 imageField({ name: 'poster' }),
                 {

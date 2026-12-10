@@ -121,6 +121,25 @@ const reels = [
     copy: true,
     posterAt: 13,
   },
+  // The two game reels, downloaded again from Instagram at 1080p with their sound (the earlier
+  // copies were 540p). Originals: media-import/originals/<shortcode>.mkv
+  {
+    name: 'reel-guess-the-bollywood-movie',
+    source: 'DCy1D-3o_Kf',
+    ext: 'mkv',
+    hdr: false,
+    // Long reels stream better a little lighter; 3 Mbps still looks clean at 1080p.
+    maxrate: '3M',
+    posterAt: 20,
+  },
+  {
+    name: 'reel-fastest-finger-first',
+    source: 'C7ZxSazKZmH',
+    ext: 'mkv',
+    hdr: false,
+    maxrate: '3M',
+    posterAt: 12,
+  },
 ]
 
 const version = 'v2'
@@ -295,7 +314,7 @@ if (!onlyHero) {
             '-vf',
             `${toneMap(reel.hdr)}format=yuv420p,scale=${width}:${height}:flags=lanczos,fps=30,setsar=1`,
             // 720p needs about half the bitrate of 1080p for the same look.
-            ...h264(23, height > 1280 ? '5M' : '2.5M'),
+            ...h264(23, reel.maxrate ?? (height > 1280 ? '5M' : '2.5M')),
             '-c:a',
             'aac',
             '-b:a',

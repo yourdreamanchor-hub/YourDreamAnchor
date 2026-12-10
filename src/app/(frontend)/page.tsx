@@ -5,6 +5,7 @@ import { Accent } from '@/components/site/Accent'
 import { BgVideo } from '@/components/site/BgVideo'
 import { BrandIntro } from '@/components/site/BrandIntro'
 import { InquiryForm } from '@/components/site/InquiryForm'
+import { GameReels } from '@/components/site/GameReels'
 import { HeroFilms } from '@/components/site/HeroFilms'
 import { Moments } from '@/components/site/Moments'
 import { Nav } from '@/components/site/Nav'
@@ -24,7 +25,7 @@ import { whatsappDigits, whatsappUrl } from '@/lib/whatsapp'
 export const revalidate = 60
 
 export default async function HomePage() {
-  const [{ home, settings, reels, testimonials }, cityPages] = await Promise.all([
+  const [{ home, settings, reels, testimonials, gameReels }, cityPages] = await Promise.all([
     getSiteData(),
     getCityPages(),
   ])
@@ -36,6 +37,20 @@ export default async function HomePage() {
   const contact = home.contact ?? {}
 
   const reelCards = makeReelCards(reels)
+  const gameCards = gameReels.flatMap((reel) => {
+    const video = mediaUrl(reel.video)
+    return video
+      ? [
+          {
+            id: reel.id,
+            title: reel.title,
+            video,
+            poster: mediaUrl(reel.poster, 'card'),
+            instagramUrl: reel.instagramUrl,
+          },
+        ]
+      : []
+  })
 
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
   const highlights = home.marquee ?? []
@@ -152,21 +167,9 @@ export default async function HomePage() {
         {/* ABOUT */}
         <section id="about" className="section about">
           <div className="container about__grid">
-            <figure
-              className={`about__portrait${mediaUrl(about.portraitWide) ? ' has-wide' : ''}`}
-              data-reveal="portrait"
-            >
-              {/* The frame clips both photos, so the phone scroll can zoom inside the arch. */}
+            <figure className="about__portrait" data-reveal="portrait">
+              {/* The frame clips the photo, so the phone scroll can zoom it inside the arch. */}
               <div className="about__frame">
-                {mediaUrl(about.portraitWide) && (
-                  <SiteImage
-                    media={about.portraitWide}
-                    alt=""
-                    decorative
-                    className="about__portrait-wide"
-                    sizes="(max-width: 860px) 92vw, 1px"
-                  />
-                )}
                 {mediaUrl(about.portrait) && (
                   <SiteImage
                     media={about.portrait}
@@ -314,8 +317,19 @@ export default async function HomePage() {
                   </ul>
                 )}
               </div>
-              <div className="games__phone" data-reveal="feature">
-                <BgVideo src={mediaUrl(games.video)} poster={mediaUrl(games.poster, 'card')} />
+              <div className="games__media" data-reveal="feature">
+                {gameCards.length > 0 ? (
+                  <GameReels reels={gameCards} />
+                ) : (
+                  <div className="games__phone">
+                    <div className="games__screen">
+                      <BgVideo
+                        src={mediaUrl(games.video)}
+                        poster={mediaUrl(games.poster, 'card')}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </section>

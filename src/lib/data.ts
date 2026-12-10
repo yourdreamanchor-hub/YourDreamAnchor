@@ -44,7 +44,22 @@ export const getSiteData = cache(async () => {
     }),
   ])
 
-  return { home, settings, reels: reels.docs, testimonials: testimonials.docs }
+  // The Games phone plays the chosen game reels in the editor's order, with their videos loaded.
+  const chosen = (home.games?.reels ?? []).map((reel) =>
+    typeof reel === 'number' ? reel : reel.id,
+  )
+  const gameReels = chosen.length
+    ? (
+        await payload.find({
+          collection: 'reels',
+          where: { id: { in: chosen } },
+          limit: chosen.length,
+          depth: 1,
+        })
+      ).docs.sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id))
+    : []
+
+  return { home, settings, reels: reels.docs, testimonials: testimonials.docs, gameReels }
 })
 
 export type SiteData = Awaited<ReturnType<typeof getSiteData>>

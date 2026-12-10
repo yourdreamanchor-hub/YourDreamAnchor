@@ -345,11 +345,17 @@ describe('the curated hero films', () => {
 })
 
 describe('swiping between hero films on a phone', () => {
-  const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1 }
+  // Touch events, as iPhone Safari delivers them; the move decides the direction.
   const swipe = (target: Element, dx: number, dy = 0) => {
-    fireEvent.pointerDown(target, { ...touch, clientX: 200, clientY: 400 })
-    fireEvent.pointerMove(target, { ...touch, clientX: 200 + dx / 2, clientY: 400 + dy / 2 })
-    fireEvent.pointerUp(target, { ...touch, clientX: 200 + dx, clientY: 400 + dy })
+    fireEvent.touchStart(target, { touches: [{ clientX: 200, clientY: 400 }] })
+    const scrolled = fireEvent.touchMove(target, {
+      touches: [{ clientX: 200 + dx / 2, clientY: 400 + dy / 2 }],
+    })
+    fireEvent.touchEnd(target, {
+      touches: [],
+      changedTouches: [{ clientX: 200 + dx, clientY: 400 + dy }],
+    })
+    return scrolled
   }
   const pending = (container: HTMLElement) =>
     container.querySelector('[aria-busy="true"]')?.getAttribute('aria-label')
@@ -402,6 +408,13 @@ describe('swiping between hero films on a phone', () => {
     expect(pending(view.container)).toBe('Show sangeet film')
     fireEvent.click(button)
     expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops the page scrolling during a sideways swipe, but not during a vertical scroll', () => {
+    const view = mount()
+    // fireEvent returns false when the handler prevented the browser's default (scrolling).
+    expect(swipe(view.container, -120)).toBe(false)
+    expect(swipe(view.container, -20, 160)).toBe(true)
   })
 
   it('swipes only on phones', () => {

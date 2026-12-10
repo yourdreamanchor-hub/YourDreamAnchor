@@ -9,6 +9,8 @@ import * as migration_20261019_214116_hero_mehendi_film from './20261019_214116_
 import * as migration_20261210_101715_reel_categories from './20261210_101715_reel_categories';
 import * as migration_20261210_102948_hero_sufi_film from './20261210_102948_hero_sufi_film';
 import * as migration_20261210_104332_about_portrait_scroll from './20261210_104332_about_portrait_scroll';
+import * as migration_20261210_112014_game_reels from './20261210_112014_game_reels';
+import * as migration_20261210_115508_remove_portrait_wide from './20261210_115508_remove_portrait_wide';
 
 export const migrations = [
   {
@@ -64,6 +66,16 @@ export const migrations = [
   {
     up: migration_20261210_104332_about_portrait_scroll.up,
     down: migration_20261210_104332_about_portrait_scroll.down,
-    name: '20261210_104332_about_portrait_scroll'
+    name: '20261210_104332_about_portrait_scroll',
+  },
+  {
+    up: migration_20261210_112014_game_reels.up,
+    down: migration_20261210_112014_game_reels.down,
+    name: '20261210_112014_game_reels',
+  },
+  {
+    up: migration_20261210_115508_remove_portrait_wide.up,
+    down: migration_20261210_115508_remove_portrait_wide.down,
+    name: '20261210_115508_remove_portrait_wide'
   },
 ];

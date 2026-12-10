@@ -11,6 +11,7 @@ import React, {
 import { preload } from 'react-dom'
 
 import type { HeroFilm } from '@/lib/hero-media'
+import { useSwipe } from '@/lib/use-swipe'
 
 type Selection = { active: number; pending: number | null; previous: number | null }
 
@@ -64,10 +65,8 @@ const writeHint = (value: string) => {
   } catch {}
 }
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-/** A deliberate sideways swipe: far enough, mostly horizontal and not a slow drag. */
+/** How far a finger must travel sideways to change film. */
 const SWIPE_DISTANCE = 48
-const SWIPE_RATIO = 1.5
-const SWIPE_TIME = 900
 
 const subscribePhone = (changed: () => void) => {
   const query = window.matchMedia('(max-width: 800px)')
@@ -298,70 +297,20 @@ export function HeroFilms({
   })
 
   // Phones: swipe sideways anywhere on the hero to change film. Vertical scrolling stays with the
-  // browser (touch-action: pan-y), and the sideways-scrolling film names keep their own gesture.
-  useEffect(() => {
-    const host = stage.current?.parentElement
-    const element = stage.current
-    if (!host || !element || !mobile || choices < 2) return
-    let start: { x: number; y: number; time: number; id: number } | null = null
-    let sideways = false
-    let swallowClick = 0
-    const follow = (offset: number) =>
-      element.style.setProperty('--hero-swipe', offset ? `${offset}px` : '0px')
-    const reset = () => {
-      start = null
-      sideways = false
-      follow(0)
-    }
-    const down = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' || !event.isPrimary) return
-      if ((event.target as Element | null)?.closest('.hero__film-list')) return
-      start = { x: event.clientX, y: event.clientY, time: event.timeStamp, id: event.pointerId }
-      sideways = false
-      setHint(false)
-    }
-    const move = (event: PointerEvent) => {
-      if (!start || event.pointerId !== start.id) return
-      const dx = event.clientX - start.x
-      const dy = event.clientY - start.y
-      if (!sideways && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) sideways = true
-      // The film leans a little way after the finger, so the gesture feels connected.
-      if (sideways && !reducedMotion()) follow(Math.max(-18, Math.min(18, dx * 0.2)))
-    }
-    const up = (event: PointerEvent) => {
-      if (!start || event.pointerId !== start.id) return
-      const dx = event.clientX - start.x
-      const dy = event.clientY - start.y
-      const quick = event.timeStamp - start.time < SWIPE_TIME
-      reset()
-      if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO || !quick)
-        return
-      swallowClick = event.timeStamp
+  // browser, and the sideways-scrolling film names keep their own gesture.
+  const follow = (offset: number) => stage.current?.style.setProperty('--hero-swipe', `${offset}px`)
+  useSwipe(() => stage.current?.parentElement, {
+    enabled: mobile && choices > 1,
+    ignore: '.hero__film-list',
+    distance: SWIPE_DISTANCE,
+    onStart: () => setHint(false),
+    // The film leans a little way after the finger, so the gesture feels connected.
+    onDrag: (dx) => follow(reducedMotion() ? 0 : Math.max(-18, Math.min(18, dx * 0.2))),
+    onSwipe: (direction) => {
       writeHint('done')
-      step.current(dx < 0 ? 1 : -1)
-    }
-    // The finger may lift over a button or link; a swipe must not also press it.
-    const click = (event: MouseEvent) => {
-      if (swallowClick && event.timeStamp - swallowClick < 500) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
-      swallowClick = 0
-    }
-    host.addEventListener('pointerdown', down, { passive: true })
-    host.addEventListener('pointermove', move, { passive: true })
-    host.addEventListener('pointerup', up)
-    host.addEventListener('pointercancel', reset)
-    host.addEventListener('click', click, true)
-    return () => {
-      host.removeEventListener('pointerdown', down)
-      host.removeEventListener('pointermove', move)
-      host.removeEventListener('pointerup', up)
-      host.removeEventListener('pointercancel', reset)
-      host.removeEventListener('click', click, true)
-      follow(0)
-    }
-  }, [mobile, choices])
+      step.current(direction)
+    },
+  })
 
   // Show the swipe hint once the opening has settled, then let it go.
   useEffect(() => {

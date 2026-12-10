@@ -1,17 +1,19 @@
 /**
  * December 2026 content: adds the event reels to "Moments", newest first, adds Goa to
  * Destinations, puts the Sufi night film in the hero in place of the silent wedding film, sets the
- * new About portrait pair from the Sufi night, changes the line under Akshay's name, and adds the
+ * new About portrait from the Sufi night, changes the line under Akshay's name, and adds the
  * newest Instagram comments (src/content/social-feedback-2026-12.json) to Reviews & comments.
+ * It also swaps the 540p copies of the two game reels for 1080p downloads with sound, and fills the
+ * Games phone with the game reels (Guess the Bollywood movie, Fastest Finger First, The Number Rush).
  * Safe to run more than once: reels already present (matched by title), an existing Goa card, an
- * existing Sufi night row, an About portrait pair already set, an edited line and comments already
- * imported (matched by their original comment id) are all kept.
+ * existing Sufi night row, the Sufi night portrait already set, an edited line, comments already
+ * imported (matched by their original comment id), game reels already at 1080p and a Games reel
+ * list an editor has already chosen are all kept.
  *
  *   node scripts/build-hero-films.mjs --reels        # writes media-import/reels/reel-*.mp4 and posters
  *   pnpm payload run scripts/add-december-content.ts
  *
- * The portraits are media-import/portraits/akshay-portrait-sufi-night.jpg (waist-up) and
- * akshay-full-length-sufi-night.jpg (the same moment from further back), both 1500 × 2000.
+ * The portrait is media-import/portraits/akshay-portrait-sufi-night.jpg (waist-up, 1500 × 2000).
  *
  * The Goa card photo, media-import/reels/dest-goa.jpg, is a 3:4 still from the Taj Cidade de Goa haldi:
  *   ffmpeg -ss 13 -i media-import/originals/IMG_5778.MP4 -frames:v 1 -vf crop=640:853:40:340 -q:v 2 media-import/reels/dest-goa.jpg
@@ -167,25 +169,73 @@ if (!films.some((film) => film.source === 'sufi')) {
   } else films.splice(wedding, 1, sufi)
 }
 
-// The About portrait: the close-up shows everywhere; phones scroll in to it from the full-length shot.
+// The About portrait: the Sufi night close-up, zoomed gently with scroll on phones.
 let about = home.about
-if (!about?.portraitWide) {
+const currentPortrait = about?.portrait
+  ? await payload.findByID({
+      collection: 'media',
+      id: typeof about.portrait === 'number' ? about.portrait : about.portrait.id,
+      depth: 0,
+    })
+  : null
+if (!currentPortrait?.filename?.startsWith('akshay-portrait-sufi-night')) {
   const portrait = await payload.create({
     collection: 'media',
     data: { alt: 'Akshay R Takalkar in a navy embroidered sherwani at a Sufi night' },
     filePath: file('akshay-portrait-sufi-night.jpg', 'portraits'),
   })
-  const portraitWide = await payload.create({
-    collection: 'media',
-    data: { alt: 'Akshay R Takalkar standing on a carpet at a Sufi night, full length' },
-    filePath: file('akshay-full-length-sufi-night.jpg', 'portraits'),
-  })
-  about = { ...about, portrait: portrait.id, portraitWide: portraitWide.id }
+  about = { ...about, portrait: portrait.id }
 }
+
+// The two pinned game reels were 540p; replace their files with the 1080p downloads.
+const sharper = [
+  { title: 'Guess the Bollywood movie', file: 'reel-guess-the-bollywood-movie' },
+  { title: 'Fastest Finger First', file: 'reel-fastest-finger-first' },
+]
+const gameReelIds: number[] = []
+for (const { title, file: name } of sharper) {
+  const { docs } = await payload.find({
+    collection: 'reels',
+    where: { title: { equals: title } },
+    limit: 1,
+    depth: 1,
+  })
+  const reel = docs[0]
+  if (!reel) continue
+  gameReelIds.push(reel.id)
+  // Videos carry no recorded width, so the new file's name marks a reel already replaced.
+  const current = typeof reel.video === 'object' ? reel.video : null
+  if (current?.filename?.startsWith(name)) continue
+  payload.logger.info(`Replacing ${title} with the 1080p download…`)
+  const video = await payload.create({
+    collection: 'media',
+    data: { alt: title },
+    filePath: file(`${name}.mp4`),
+  })
+  const poster = await payload.create({
+    collection: 'media',
+    data: { alt: title },
+    filePath: file(`${name}-poster.jpg`),
+  })
+  await payload.update({
+    collection: 'reels',
+    id: reel.id,
+    data: { video: video.id, poster: poster.id },
+  })
+}
+const numberRush = await payload.find({
+  collection: 'reels',
+  where: { title: { equals: 'The Number Rush' } },
+  limit: 1,
+  depth: 0,
+})
+if (numberRush.docs[0]) gameReelIds.push(numberRush.docs[0].id)
+// The Games phone switches between the game reels, unless an editor has chosen its own.
+const games = home.games?.reels?.length ? home.games : { ...home.games, reels: gameReelIds }
 
 await payload.updateGlobal({
   slug: 'home',
-  data: { destinations, hero: { ...home.hero, films }, about },
+  data: { destinations, hero: { ...home.hero, films }, about, games },
 })
 
 // New kind words, word for word, each linked to its original comment.

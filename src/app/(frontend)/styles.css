@@ -1248,11 +1248,6 @@ html:has(main :target) .brand-intro {
   object-position: 50% 30%;
 }
 
-/* The full-length shot only takes part in the phone scroll below. */
-.about__portrait-wide {
-  display: none;
-}
-
 .about__portrait::before {
   content: '';
   position: absolute;
@@ -1333,63 +1328,36 @@ html:has(main :target) .brand-intro {
   }
 }
 
-/* Phones: as the portrait scrolls up, the camera moves in from the full-length shot to the
-   portrait, the gold arch settles behind it and the name card slides in. Scroll-linked, so it
+/* Phones: as the portrait scrolls up, the photo eases from a slightly closer view to its normal
+   framing, the gold arch settles behind it and the name card slides in. Scroll-linked, so it
    follows the visitor's own pace; browsers without scroll timelines show the portrait still. */
 @supports (animation-timeline: view()) {
   @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
-    main:not([data-motion='off']) .about__portrait.has-wide {
+    main:not([data-motion='off']) .about__portrait {
       view-timeline: --about-portrait block;
     }
-    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-wide {
-      display: block;
-      z-index: 1;
-      transform-origin: 51% 24%;
-      animation: about-dolly-out linear both;
-    }
-    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-main {
-      transform-origin: 46% 26%;
-      animation: about-dolly-in linear both;
-    }
-    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-wide,
-    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-main {
+    main:not([data-motion='off']) .about__portrait-main {
+      transform-origin: 50% 30%;
+      animation: about-zoom linear both;
       animation-timeline: --about-portrait;
-      animation-range: cover 20% cover 60%;
+      animation-range: entry 10% cover 60%;
     }
-    main:not([data-motion='off']) .about__portrait.has-wide::before {
+    main:not([data-motion='off']) .about__portrait::before {
       animation: about-arch-settle linear both;
       animation-timeline: --about-portrait;
       animation-range: cover 15% cover 50%;
     }
-    main:not([data-motion='off']) .about__portrait.has-wide figcaption {
+    main:not([data-motion='off']) .about__portrait figcaption {
       animation: about-caption-in linear both;
       animation-timeline: --about-portrait;
-      animation-range: cover 40% cover 62%;
+      animation-range: cover 35% cover 58%;
     }
   }
 }
 
-@keyframes about-dolly-out {
-  0% {
-    opacity: 1;
-    scale: 1;
-  }
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 1.45;
-  }
-}
-
-@keyframes about-dolly-in {
-  0%,
-  45% {
-    scale: 1.18;
-  }
-  100% {
-    scale: 1;
+@keyframes about-zoom {
+  from {
+    scale: 1.22;
   }
 }
 
@@ -2136,12 +2104,219 @@ html:has(main :target) .brand-intro {
   transform: rotate(3deg);
 }
 
-.games__phone video,
-.games__phone img {
+.games__media {
+  justify-self: center;
+}
+
+.games__player {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.games__screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  border-radius: 34px;
+  background: #000;
+  isolation: isolate;
+}
+
+.games__screen video,
+.games__screen img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 34px;
+}
+
+/* Soft shade at the top and bottom keeps the bars and controls readable over any footage. */
+.games__screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.42),
+    transparent 16%,
+    transparent 74%,
+    rgb(0 0 0 / 0.62)
+  );
+}
+
+/* Story-style bars: one per game reel, the current one filling as it plays. */
+.games__progress {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  gap: 4px;
+}
+
+.games__progress > span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(246 238 226 / 0.32);
+}
+
+.games__progress > span > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 260ms linear;
+}
+
+/* Invisible halves of the screen: tap the left for the previous reel, the right for the next. */
+.games__tap {
+  position: absolute;
+  z-index: 2;
+  top: 40px;
+  bottom: 70px;
+  width: 38%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.games__tap--prev {
+  left: 0;
+}
+
+.games__tap--next {
+  right: 0;
+}
+
+.games__tap:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -6px;
+  border-radius: 24px;
+}
+
+.games__bar {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.games__now {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.games__control {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid rgb(246 238 226 / 0.28);
+  border-radius: 999px;
+  background: rgb(13 8 18 / 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    color 160ms,
+    border-color 160ms,
+    transform 160ms var(--ease);
+}
+
+.games__control:active {
+  transform: scale(0.96);
+}
+
+.games__control[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.games__sound-label {
+  white-space: nowrap;
+}
+
+.games__choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.games__choice {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgb(246 238 226 / 0.24);
+  border-radius: 999px;
+  background: rgb(13 8 18 / 0.5);
+  color: rgb(246 238 226 / 0.82);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 160ms,
+    border-color 160ms,
+    background 160ms;
+}
+
+.games__choice[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgb(233 182 78 / 0.16);
+  color: var(--gold);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .games__choice:hover,
+  .games__control:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+}
+
+.games__source {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .games__progress > span > span {
+    transition: none;
+  }
 }
 
 @media (max-width: 860px) {

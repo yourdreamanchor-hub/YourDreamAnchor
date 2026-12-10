@@ -746,10 +746,6 @@ export interface Home {
      * Portrait photo of Akshay (tall photos work best).
      */
     portrait?: (number | null) | Media;
-    /**
-     * Optional. On phones the portrait opens on this wider shot and moves in to the portrait above as visitors scroll. Use a photo from the same moment, taken from further back.
-     */
-    portraitWide?: (number | null) | Media;
     signature?: string | null;
   };
   stats?:
@@ -798,7 +794,11 @@ export interface Home {
      */
     background?: (number | null) | Media;
     /**
-     * Shown inside the phone frame. Vertical video.
+     * Played in the phone frame with sound on request; visitors switch between them. Choose uploaded Games & Fun event videos and drag to reorder. Leave empty to use the single video below.
+     */
+    reels?: (number | Reel)[] | null;
+    /**
+     * Shown inside the phone frame when no game reels are chosen. Vertical video.
      */
     video?: (number | null) | Media;
     poster?: (number | null) | Media;
@@ -951,7 +951,6 @@ export interface HomeSelect<T extends boolean = true> {
         heading?: T;
         body?: T;
         portrait?: T;
-        portraitWide?: T;
         signature?: T;
       };
   stats?:
@@ -992,6 +991,7 @@ export interface HomeSelect<T extends boolean = true> {
         body?: T;
         backgroundStyle?: T;
         background?: T;
+        reels?: T;
         video?: T;
         poster?: T;
         list?:

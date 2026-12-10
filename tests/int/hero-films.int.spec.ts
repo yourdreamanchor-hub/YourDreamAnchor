@@ -1,5 +1,6 @@
 import React from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HeroFilms } from '@/components/site/HeroFilms'
@@ -30,6 +31,11 @@ let pause: ReturnType<typeof vi.spyOn>
 const mount = () => render(React.createElement(HeroFilms, { films }))
 const video = (container: HTMLElement, index: number) =>
   container.querySelector<HTMLVideoElement>(`video[data-film-index="${index}"]`)!
+/** The file a film offers desktops (its last <source>) or phones (the <source> with a media query). */
+const file = (element: HTMLVideoElement, device: 'desktop' | 'phone' = 'desktop') =>
+  element
+    .querySelector(device === 'phone' ? 'source[media]' : 'source:not([media])')
+    ?.getAttribute('src')
 const active = (container: HTMLElement) =>
   container.querySelector('[data-active-film]')?.getAttribute('data-active-film')
 const decode = async (element: HTMLVideoElement) => {
@@ -80,10 +86,45 @@ describe('the curated hero films', () => {
   it('loads only the opening film before another is requested', () => {
     const view = mount()
     expect(view.container.querySelectorAll('video')).toHaveLength(1)
-    expect(video(view.container, 0).getAttribute('src')).toBe('/media/hero-mehendi-desktop-v2.mp4')
+    expect(file(video(view.container, 0))).toBe('/media/hero-mehendi-desktop-v2.mp4')
     expect(play).not.toHaveBeenCalled()
     act(() => VisibilityObserver.current.enter(true))
     expect(play).toHaveBeenCalled()
+  })
+
+  it('buffers the opening film and quietly fetches the next one once it is playing', () => {
+    const view = mount()
+    const opening = video(view.container, 0)
+    expect(opening.getAttribute('preload')).toBe('auto')
+    Object.defineProperty(opening, 'currentTime', { configurable: true, value: 1 })
+    fireEvent.timeUpdate(opening)
+    expect(view.container.querySelectorAll('video')).toHaveLength(1)
+    Object.defineProperty(opening, 'currentTime', { configurable: true, value: 3 })
+    fireEvent.timeUpdate(opening)
+    expect(video(view.container, 1).getAttribute('preload')).toBe('auto')
+    // Fetched ahead, not shown: the opening film stays on screen.
+    expect(active(view.container)).toBe('mehendi')
+  })
+
+  it('lets the browser pick the phone or desktop film and cover from the server HTML', () => {
+    const html = renderToString(React.createElement(HeroFilms, { films }))
+    // No fixed src or poster: those would make phones download the desktop files first.
+    expect(html).not.toMatch(/<video[^>]*\s(src|poster)=/)
+    expect(html).toMatch(/<video[^>]*preload="auto"/)
+    expect(html).toContain(
+      '<source media="(max-width: 800px)" src="/media/hero-mehendi-phone-v1.mp4" type="video/mp4"/>',
+    )
+    expect(html).toContain('<source src="/media/hero-mehendi-desktop-v2.mp4" type="video/mp4"/>')
+    expect(html).toContain('srcSet="/media/hero-mehendi-phone-v1-poster.jpg"')
+  })
+
+  it('does not fetch ahead for visitors saving data', () => {
+    vi.stubGlobal('navigator', { ...navigator, connection: { saveData: true } })
+    const view = mount()
+    const opening = video(view.container, 0)
+    Object.defineProperty(opening, 'currentTime', { configurable: true, value: 3 })
+    fireEvent.timeUpdate(opening)
+    expect(view.container.querySelectorAll('video')).toHaveLength(1)
   })
 
   it('holds the visible film until the selection decodes, then releases the old decoder', async () => {
@@ -109,7 +150,7 @@ describe('the curated hero films', () => {
       finish = resolve
     })
     play.mockImplementation(function (this: HTMLMediaElement) {
-      return this.src.includes('sangeet') ? waiting : Promise.resolve()
+      return file(this as HTMLVideoElement)?.includes('sangeet') ? waiting : Promise.resolve()
     })
     const view = mount()
     act(() => VisibilityObserver.current.enter(true))
@@ -129,7 +170,7 @@ describe('the curated hero films', () => {
       interrupt = reject
     })
     play.mockImplementation(function (this: HTMLMediaElement) {
-      return this.src.includes('sangeet') ? waiting : Promise.resolve()
+      return file(this as HTMLVideoElement)?.includes('sangeet') ? waiting : Promise.resolve()
     })
     const view = mount()
     act(() => VisibilityObserver.current.enter(true))
@@ -195,9 +236,12 @@ describe('the curated hero films', () => {
     phone.matches = true
     const view = mount()
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
-    expect(video(view.container, 2).getAttribute('src')).toBe('/media/hero-games-mobile-v2.mp4')
+    expect(file(video(view.container, 2), 'phone')).toBe('/media/hero-games-phone-v1.mp4')
+    expect(video(view.container, 2).querySelector('source[media]')?.getAttribute('media')).toBe(
+      '(max-width: 800px)',
+    )
     expect(video(view.container, 2).getAttribute('poster')).toBe(
-      '/media/hero-games-mobile-v2-poster.jpg',
+      '/media/hero-games-phone-v1-poster.jpg',
     )
     await decode(video(view.container, 2))
     expect(active(view.container)).toBe('games')
@@ -206,7 +250,8 @@ describe('the curated hero films', () => {
   it('holds the current film on a loading error and allows another selection', async () => {
     const view = mount()
     fireEvent.click(view.getByRole('button', { name: 'Show games film' }))
-    fireEvent.error(video(view.container, 2))
+    // When every source fails, browsers report the error on the last <source>.
+    fireEvent.error(video(view.container, 2).querySelector('source:last-of-type')!)
     expect(active(view.container)).toBe('mehendi')
     expect(view.getByRole('status').textContent).toContain('Film unavailable')
     fireEvent.click(view.getByRole('button', { name: 'Show haldi film' }))
@@ -312,15 +357,15 @@ describe('the curated hero films', () => {
       expect.objectContaining({
         label: 'Sangeet',
         src: '/media/hero-sangeet-desktop-v3.mp4',
-        mobileSrc: '/media/hero-sangeet-mobile-v3.mp4',
+        mobileSrc: '/media/hero-sangeet-phone-v1.mp4',
         audio: true,
       }),
       expect.objectContaining({
         label: 'Sufi night',
         src: '/media/hero-sufi-desktop-v1.mp4',
         poster: '/media/hero-sufi-desktop-v1-poster.jpg',
-        mobileSrc: '/media/hero-sufi-mobile-v1.mp4',
-        mobilePoster: '/media/hero-sufi-mobile-v1-poster.jpg',
+        mobileSrc: '/media/hero-sufi-phone-v1.mp4',
+        mobilePoster: '/media/hero-sufi-phone-v1-poster.jpg',
         audio: true,
       }),
     ])

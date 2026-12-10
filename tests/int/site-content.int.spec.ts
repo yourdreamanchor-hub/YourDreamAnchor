@@ -59,7 +59,7 @@ describe('CMS-controlled hero films', () => {
       { id: 'a', label: 'Party' },
       { id: 'c', label: 'Colour' },
     ])
-    expect(films[0].mobileSrc).toBe('/media/hero-games-mobile-v2.mp4')
+    expect(films[0].mobileSrc).toBe('/media/hero-games-phone-v1.mp4')
   })
 
   it('uses an uploaded film literally, including a legacy-looking filename', () => {

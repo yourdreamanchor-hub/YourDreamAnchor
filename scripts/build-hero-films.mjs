@@ -6,6 +6,7 @@
  * loudness-normalised audio (they start muted on the site); the reels keep their original audio and are written to media-import/reels for upload through the CMS.
  *
  *   node scripts/build-hero-films.mjs --hero --only=sangeet,sufi       # named hero films only
+ *   node scripts/build-hero-films.mjs --phone                          # light phone copies of them
  *   node scripts/build-hero-films.mjs --reels                          # every reel whose original is here
  *   node scripts/build-hero-films.mjs --reels --only=reel-goan-haldi   # named reels only
  */
@@ -209,6 +210,51 @@ const poster = (video, at, file) =>
   run(['-ss', String(at), '-i', video, '-frames:v', '1', '-q:v', '3', '-y', file])
 const megabytes = (file) => (fs.statSync(file).size / 1e6).toFixed(1)
 const exports = []
+
+// --phone: lighter phone copies of the hero films, made from the current phone exports. Phones
+// show the hero behind a dark veil and text, where 720 px wide at 1.5 Mbps looks the same as
+// 1080 px at 5 Mbps but loads in a third of the time on mobile data.
+if (process.argv.includes('--phone')) {
+  const phoneFilms = [
+    ['mehendi', 'v2'],
+    ['sangeet', 'v3'],
+    ['games', 'v2'],
+    ['haldi', 'v2'],
+    ['sufi', 'v1'],
+  ]
+  for (const [name, from] of phoneFilms) {
+    if (only && !only.includes(name)) continue
+    const input = path.join(heroOutput, `hero-${name}-mobile-${from}.mp4`)
+    const video = path.join(heroOutput, `hero-${name}-phone-v1.mp4`)
+    run([
+      '-i',
+      input,
+      '-vf',
+      'scale=720:-2:flags=lanczos,setsar=1',
+      ...h264(26, '1.5M'),
+      '-c:a',
+      'aac',
+      '-b:a',
+      '96k',
+      '-y',
+      video,
+    ])
+    run([
+      '-ss',
+      '0.1',
+      '-i',
+      video,
+      '-frames:v',
+      '1',
+      '-q:v',
+      '4',
+      '-y',
+      video.replace(/\.mp4$/, '-poster.jpg'),
+    ])
+    console.log(`hero-${name}-phone-v1: 720 wide, ${megabytes(video)} MB`)
+  }
+  process.exit(0)
+}
 
 if (!onlyReels) {
   fs.mkdirSync(heroOutput, { recursive: true })

@@ -697,6 +697,15 @@ html:has(main :target) .brand-intro {
   transform: scale(1.04);
 }
 
+/* The opening cover under the films; a film covers it once it plays. */
+.hero__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .hero__video.is-depth-active {
   will-change: transform;
 }

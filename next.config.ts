@@ -23,14 +23,9 @@ const nextConfig: NextConfig = {
         ]
       : []),
     ...[
-      '/media/hero-quality-v1.mp4',
-      '/media/hero-quality-v1-poster.jpg',
-      ...['sangeet', 'haldi', 'games'].flatMap((film) =>
-        ['desktop', 'mobile'].flatMap((device) => [
-          `/media/hero-${film}-${device}-v1.mp4`,
-          `/media/hero-${film}-${device}-v1-poster.jpg`,
-        ]),
-      ),
+      // Every hero film and cover carries a version in its name (hero-sangeet-phone-v1.mp4…), and
+      // a changed film gets a new version, so browsers may keep these for a year.
+      '/media/:file(hero-.+-v\\d+(?:-poster)?\\.(?:mp4|jpg))',
       '/media/games-celebration-v1.webp',
       '/brand/anchor-monogram-v1.svg',
       '/brand/anchor-icon-v1.svg',

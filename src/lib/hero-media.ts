@@ -24,8 +24,9 @@ const curatedFilm = (id: string, label: string, version: string): HeroFilm => ({
   label,
   src: `/media/hero-${id}-desktop-${version}.mp4`,
   poster: `/media/hero-${id}-desktop-${version}-poster.jpg`,
-  mobileSrc: `/media/hero-${id}-mobile-${version}.mp4`,
-  mobilePoster: `/media/hero-${id}-mobile-${version}-poster.jpg`,
+  // Phones get light 720 px copies (build-hero-films.mjs --phone): same look, a third of the data.
+  mobileSrc: `/media/hero-${id}-phone-v1.mp4`,
+  mobilePoster: `/media/hero-${id}-phone-v1-poster.jpg`,
   audio: true,
 })
 const additionalFilms: HeroFilm[] = [

@@ -148,7 +148,8 @@ export function GameReels({ reels }: { reels: GameReel[] }) {
             poster={reel.poster}
             muted
             playsInline
-            preload="metadata"
+            // Nothing loads until the phone is on screen and starts playing: the hero comes first.
+            preload="none"
             aria-label={reel.title}
             loop={reels.length === 1}
             onLoadedData={() => sync.current()}

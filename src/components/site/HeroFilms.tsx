@@ -17,14 +17,24 @@ type Selection = { active: number; pending: number | null; previous: number | nu
 
 type MediaConnection = {
   saveData?: boolean
+  effectiveType?: string
   addEventListener?: EventTarget['addEventListener']
   removeEventListener?: EventTarget['removeEventListener']
 }
 const connection = () => (navigator as Navigator & { connection?: MediaConnection }).connection
+/** Fetch the next film ahead of time, except for visitors saving data or on a very slow line. */
+const canPrefetch = () => {
+  const line = connection()
+  return !line?.saveData && !['slow-2g', '2g'].includes(line?.effectiveType ?? '')
+}
+/** Once a film has played this long, the next one starts downloading quietly. */
+const PREFETCH_AFTER = 2.5
 const prefersPause = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(connection()?.saveData)
 const isPhone = () => window.matchMedia('(max-width: 800px)').matches
 const serverPreference = () => false
+const noSubscription = () => () => {}
+const inBrowser = () => true
 const blocked = (reason: unknown) =>
   reason instanceof DOMException && reason.name === 'NotAllowedError'
 
@@ -120,10 +130,14 @@ export function HeroFilms({
   )
   const pausePreference = useSyncExternalStore(subscribePreference, prefersPause, serverPreference)
   const mobile = useSyncExternalStore(subscribePhone, isPhone, serverPreference)
+  // The server cannot know the screen size, so the film covers are set only in the browser, where
+  // the phone or desktop cover is known; until then the <picture> below shows the right one.
+  const hydrated = useSyncExternalStore(noSubscription, inBrowser, serverPreference)
   const playing = playOverride ?? (autoPlay && !pausePreference)
   const [focused, setFocused] = useState(false)
   const [error, setError] = useState('')
   const [hint, setHint] = useState(false)
+  const [upcoming, setUpcoming] = useState<number | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const step = useRef<(direction: 1 | -1) => void>(() => {})
   const choices = films.filter((film) => film.src).length
@@ -173,13 +187,13 @@ export function HeroFilms({
     }
     if (preparing.current === video) return
     preparing.current = video
-    const source = video.src
+    const source = video.currentSrc
     const reveal = () => {
       if (
         !alive.current ||
         pending.current !== index ||
         !stage.current?.contains(video) ||
-        source !== video.src
+        source !== video.currentSrc
       )
         return
       pending.current = null
@@ -191,12 +205,21 @@ export function HeroFilms({
       start(video)
         .then(reveal)
         .catch((reason: unknown) => {
-          if (pending.current === index && source === video.src) {
+          if (pending.current === index && source === video.currentSrc) {
             if (!(reason instanceof DOMException && reason.name === 'AbortError')) setPlaying(false)
             reveal()
           }
         })
     } else reveal()
+  }
+
+  /** The film that follows `index` in the rotation, skipping any that failed. */
+  const following = (index: number) => {
+    for (let offset = 1; offset < films.length; offset++) {
+      const next = (index + offset) % films.length
+      if (films[next].src && !failed.current.has(next)) return next
+    }
+    return null
   }
 
   const advance = (index: number) => {
@@ -280,7 +303,7 @@ export function HeroFilms({
       })
     }
     updatePlayback.current()
-  }, [selection, playing, focused, mobile, films, sound])
+  }, [selection, playing, focused, mobile, hydrated, films, sound])
 
   // A swipe moves on from the film already on its way, so quick swipes keep going.
   useEffect(() => {
@@ -419,11 +442,19 @@ export function HeroFilms({
         aria-hidden="true"
         data-active-film={films[selection.active]?.id}
       >
+        {/* The opening cover, picked by screen size in the HTML itself, shows until a film plays. */}
+        <picture className="hero__cover">
+          {opening.mobilePoster && opening.mobilePoster !== opening.poster && (
+            <source media="(max-width: 800px)" srcSet={opening.mobilePoster} />
+          )}
+          <img src={opening.poster} alt="" fetchPriority="high" decoding="async" />
+        </picture>
         {films.map((film, index) => {
           if (
             index !== selection.active &&
             index !== selection.pending &&
-            index !== selection.previous
+            index !== selection.previous &&
+            index !== upcoming
           )
             return null
           return (
@@ -431,20 +462,41 @@ export function HeroFilms({
               key={film.id}
               data-film-index={index}
               className={`hero__film${index === selection.active ? ' is-active' : index === selection.previous ? ' is-previous' : ''}`}
-              src={mobile ? film.mobileSrc || film.src : film.src}
-              poster={mobile ? film.mobilePoster || film.poster : film.poster}
+              poster={
+                hydrated ? (mobile ? film.mobilePoster || film.poster : film.poster) : undefined
+              }
               muted
               playsInline
-              preload={index === selection.pending ? 'auto' : 'metadata'}
+              // The film on screen, the one requested and the one up next all buffer ahead.
+              preload={
+                index === selection.active || index === selection.pending || index === upcoming
+                  ? 'auto'
+                  : 'metadata'
+              }
               onLoadedData={(event) => prepareFilm(index, event.currentTarget)}
-              onError={() => failFilm(index)}
               onEnded={() => advance(index)}
               onTimeUpdate={(event) => {
                 const video = event.currentTarget
+                if (
+                  index === selection.active &&
+                  video.currentTime > PREFETCH_AFTER &&
+                  canPrefetch()
+                ) {
+                  const next = following(index)
+                  if (next !== null && next !== upcoming) setUpcoming(next)
+                }
                 if (Number.isFinite(video.duration) && video.duration - video.currentTime <= 1.2)
                   advance(index)
               }}
-            />
+            >
+              {/* The browser picks the phone or desktop file from the HTML itself, so the right
+                  film starts downloading before any script runs and phones never fetch the
+                  desktop one. If the phone file fails, the desktop file is tried next. */}
+              {film.mobileSrc && film.mobileSrc !== film.src && (
+                <source media="(max-width: 800px)" src={film.mobileSrc} type="video/mp4" />
+              )}
+              <source src={film.src} type="video/mp4" onError={() => failFilm(index)} />
+            </video>
           )
         })}
       </div>

@@ -152,14 +152,30 @@ export default async function HomePage() {
         {/* ABOUT */}
         <section id="about" className="section about">
           <div className="container about__grid">
-            <figure className="about__portrait" data-reveal="portrait">
-              {mediaUrl(about.portrait) && (
-                <SiteImage
-                  media={about.portrait}
-                  alt={settings.anchorName}
-                  sizes="(max-width: 860px) 92vw, (max-width: 1348px) 42vw, 510px"
-                />
-              )}
+            <figure
+              className={`about__portrait${mediaUrl(about.portraitWide) ? ' has-wide' : ''}`}
+              data-reveal="portrait"
+            >
+              {/* The frame clips both photos, so the phone scroll can zoom inside the arch. */}
+              <div className="about__frame">
+                {mediaUrl(about.portraitWide) && (
+                  <SiteImage
+                    media={about.portraitWide}
+                    alt=""
+                    decorative
+                    className="about__portrait-wide"
+                    sizes="(max-width: 860px) 92vw, 1px"
+                  />
+                )}
+                {mediaUrl(about.portrait) && (
+                  <SiteImage
+                    media={about.portrait}
+                    alt={settings.anchorName}
+                    className="about__portrait-main"
+                    sizes="(max-width: 860px) 92vw, (max-width: 1348px) 42vw, 510px"
+                  />
+                )}
+              </div>
               <figcaption>
                 <span>{settings.anchorName}</span>
                 <small>{settings.baseCity}</small>

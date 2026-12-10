@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Testimonials, type FeedbackCard } from '@/components/site/Testimonials'
 import { feedbackSource } from '@/lib/feedback'
 import collectedFeedback from '@/content/social-feedback.json'
+import decemberFeedback from '@/content/social-feedback-2026-12.json'
 
 const reviews = collectedFeedback.map((review, index) => ({
   ...review,
@@ -304,5 +305,20 @@ describe('feedback browsing', () => {
     expect(quote.querySelector('.quote__text--collapsed')).toBeNull()
     expect(quote.querySelector('p')?.textContent).toBe(review.quote)
     expect(document.activeElement?.getAttribute('data-review-id')).toBe(String(review.id))
+  })
+})
+
+describe('the December 2026 Instagram comments', () => {
+  it('are new, linked to their own comment and filed under a known audience', () => {
+    const earlier = new Set(collectedFeedback.map((review) => review.sourceId))
+    const ids = decemberFeedback.map((review) => review.sourceId)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const review of decemberFeedback) {
+      expect(earlier.has(review.sourceId)).toBe(false)
+      expect(feedbackSource(review.sourceUrl, review.sourcePlatform)).toBe(review.sourceUrl)
+      expect(review.sourceUrl).toContain(`/c/${review.sourceId.replace('instagram:', '')}/`)
+      expect(['celebration', 'industry', 'community']).toContain(review.audience)
+      expect(review.quote.trim()).not.toBe('')
+    }
   })
 })

@@ -243,7 +243,8 @@ export interface Media {
 export interface Reel {
   id: number;
   title: string;
-  category: 'haldi' | 'mehendi' | 'sangeet' | 'wedding' | 'reception' | 'games' | 'corporate' | 'other';
+  category:
+    'haldi' | 'mehendi' | 'sangeet' | 'engagement' | 'wedding' | 'reception' | 'sufi' | 'games' | 'corporate' | 'other';
   location?: string | null;
   mediaSource: 'upload' | 'youtube';
   /**
@@ -678,7 +679,7 @@ export interface Home {
     films?:
       | {
           label: string;
-          source: 'wedding' | 'sangeet' | 'haldi' | 'games' | 'mehendi' | 'upload';
+          source: 'wedding' | 'sangeet' | 'haldi' | 'games' | 'mehendi' | 'sufi' | 'upload';
           enabled?: boolean | null;
           /**
            * MP4, around 10–15 seconds. Used on computers.
@@ -745,6 +746,10 @@ export interface Home {
      * Portrait photo of Akshay (tall photos work best).
      */
     portrait?: (number | null) | Media;
+    /**
+     * Optional. On phones the portrait opens on this wider shot and moves in to the portrait above as visitors scroll. Use a photo from the same moment, taken from further back.
+     */
+    portraitWide?: (number | null) | Media;
     signature?: string | null;
   };
   stats?:
@@ -877,6 +882,9 @@ export interface SiteSetting {
    */
   whatsappMessage?: string | null;
   showWhatsAppButton?: boolean | null;
+  /**
+   * Shown under Akshay’s name on the About portrait.
+   */
   baseCity?: string | null;
   instagram?: string | null;
   instagramHandle?: string | null;
@@ -943,6 +951,7 @@ export interface HomeSelect<T extends boolean = true> {
         heading?: T;
         body?: T;
         portrait?: T;
+        portraitWide?: T;
         signature?: T;
       };
   stats?:

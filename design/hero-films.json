@@ -1,6 +1,6 @@
 {
   "encoding": "H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, AAC 128 kbps audio at -16 LUFS with fades, fast start",
-  "note": "HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled except the 4K games film, which is downscaled.",
+  "note": "HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled, and the 4K films are downscaled.",
   "exports": [
     {
       "name": "haldi",
@@ -84,43 +84,83 @@
     },
     {
       "name": "sangeet",
-      "source": "media-import/originals/IMG_3836.MP4",
-      "start": 54,
+      "source": "media-import/originals/IMG_5779.MP4",
+      "start": 33,
       "duration": 10,
       "device": "desktop",
       "crop": [
-        1080,
-        608,
+        2160,
+        1215,
         0,
-        480
+        1050
       ],
       "dimensions": [
-        1080,
-        608
+        1920,
+        1080
       ],
-      "video": "public/media/hero-sangeet-desktop-v2.mp4",
-      "poster": "public/media/hero-sangeet-desktop-v2-poster.jpg",
-      "bytes": 6032877
+      "video": "public/media/hero-sangeet-desktop-v3.mp4",
+      "poster": "public/media/hero-sangeet-desktop-v3-poster.jpg",
+      "bytes": 6884042
     },
     {
       "name": "sangeet",
-      "source": "media-import/originals/IMG_3836.MP4",
-      "start": 54,
+      "source": "media-import/originals/IMG_5779.MP4",
+      "start": 33,
       "duration": 10,
       "device": "mobile",
       "crop": [
-        1080,
-        1720,
+        2160,
+        2640,
         0,
-        40
+        800
       ],
       "dimensions": [
         1080,
-        1720
+        1320
       ],
-      "video": "public/media/hero-sangeet-mobile-v2.mp4",
-      "poster": "public/media/hero-sangeet-mobile-v2-poster.jpg",
-      "bytes": 6150964
+      "video": "public/media/hero-sangeet-mobile-v3.mp4",
+      "poster": "public/media/hero-sangeet-mobile-v3-poster.jpg",
+      "bytes": 6172935
+    },
+    {
+      "name": "sufi",
+      "source": "media-import/originals/IMG_5773.MP4",
+      "start": 25,
+      "duration": 10,
+      "device": "desktop",
+      "crop": [
+        2160,
+        1215,
+        0,
+        1060
+      ],
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "video": "public/media/hero-sufi-desktop-v1.mp4",
+      "poster": "public/media/hero-sufi-desktop-v1-poster.jpg",
+      "bytes": 6946678
+    },
+    {
+      "name": "sufi",
+      "source": "media-import/originals/IMG_5773.MP4",
+      "start": 25,
+      "duration": 10,
+      "device": "mobile",
+      "crop": [
+        2100,
+        2567,
+        30,
+        990
+      ],
+      "dimensions": [
+        1080,
+        1320
+      ],
+      "video": "public/media/hero-sufi-mobile-v1.mp4",
+      "poster": "public/media/hero-sufi-mobile-v1-poster.jpg",
+      "bytes": 6149749
     },
     {
       "name": "games",

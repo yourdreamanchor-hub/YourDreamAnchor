@@ -18,6 +18,11 @@ export function Reveal({ enabled = true }: { enabled?: boolean }) {
     let heroInView = false
     let heroHeight = hero?.offsetHeight ?? 0
     let frame = 0
+    const scrollPortrait = (el: HTMLElement) =>
+      el.classList.contains('has-wide') &&
+      typeof CSS !== 'undefined' &&
+      CSS.supports?.('animation-timeline: view()') &&
+      window.matchMedia('(max-width: 860px)').matches
 
     const animate = (el: HTMLElement, keyframes: Keyframe[], duration: number, delay = 0) => {
       const animation = el.animate(keyframes, {
@@ -72,7 +77,9 @@ export function Reveal({ enabled = true }: { enabled?: boolean }) {
 
           if (type === 'photo' || type === 'portrait') {
             animate(el, [{ opacity: 0 }, { opacity: 1 }], 560, delay)
-            const image = el.querySelector<HTMLElement>('img')
+            // On phones the two-photo portrait has its own scroll-linked entrance in the stylesheet.
+            if (type === 'portrait' && scrollPortrait(el)) continue
+            const image = el.querySelector<HTMLElement>('.about__frame') ?? el.querySelector('img')
             if (image)
               animate(
                 image,

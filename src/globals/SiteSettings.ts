@@ -162,7 +162,14 @@ export const SiteSettings: GlobalConfig = {
               label: 'Show the floating WhatsApp button on every page',
               defaultValue: true,
             },
-            { name: 'baseCity', type: 'text', defaultValue: 'Mumbai · Bengaluru · Destination' },
+            {
+              // Stored as baseCity, its original purpose; it now carries any short line.
+              name: 'baseCity',
+              label: 'Line under the name',
+              type: 'text',
+              defaultValue: 'Your destination, my vibe',
+              admin: { description: 'Shown under Akshay’s name on the About portrait.' },
+            },
           ],
         },
         {

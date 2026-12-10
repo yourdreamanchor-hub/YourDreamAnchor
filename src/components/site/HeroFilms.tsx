@@ -48,6 +48,27 @@ const fadeOut = (video: HTMLVideoElement, fades: WeakMap<HTMLVideoElement, () =>
   fades.set(video, finish)
   frame = requestAnimationFrame(step)
 }
+/** Phones get a swipe hint on their first few visits, until the visitor has swiped once. */
+const HINT_KEY = 'yda:hero-swipe-hint'
+const HINT_VISITS = 3
+const readHint = () => {
+  try {
+    return localStorage.getItem(HINT_KEY)
+  } catch {
+    return 'done'
+  }
+}
+const writeHint = (value: string) => {
+  try {
+    localStorage.setItem(HINT_KEY, value)
+  } catch {}
+}
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** A deliberate sideways swipe: far enough, mostly horizontal and not a slow drag. */
+const SWIPE_DISTANCE = 48
+const SWIPE_RATIO = 1.5
+const SWIPE_TIME = 900
+
 const subscribePhone = (changed: () => void) => {
   const query = window.matchMedia('(max-width: 800px)')
   query.addEventListener('change', changed)
@@ -103,6 +124,10 @@ export function HeroFilms({
   const playing = playOverride ?? (autoPlay && !pausePreference)
   const [focused, setFocused] = useState(false)
   const [error, setError] = useState('')
+  const [hint, setHint] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const step = useRef<(direction: 1 | -1) => void>(() => {})
+  const choices = films.filter((film) => film.src).length
 
   const requestFilm = (index: number) => {
     if (!films[index]?.src) return
@@ -258,6 +283,116 @@ export function HeroFilms({
     updatePlayback.current()
   }, [selection, playing, focused, mobile, films, sound])
 
+  // A swipe moves on from the film already on its way, so quick swipes keep going.
+  useEffect(() => {
+    step.current = (direction) => {
+      const from = selection.pending ?? selection.active
+      for (let offset = 1; offset < films.length; offset++) {
+        const next = (((from + direction * offset) % films.length) + films.length) % films.length
+        if (films[next].src && !failed.current.has(next)) {
+          requestFilm(next)
+          return
+        }
+      }
+    }
+  })
+
+  // Phones: swipe sideways anywhere on the hero to change film. Vertical scrolling stays with the
+  // browser (touch-action: pan-y), and the sideways-scrolling film names keep their own gesture.
+  useEffect(() => {
+    const host = stage.current?.parentElement
+    const element = stage.current
+    if (!host || !element || !mobile || choices < 2) return
+    let start: { x: number; y: number; time: number; id: number } | null = null
+    let sideways = false
+    let swallowClick = 0
+    const follow = (offset: number) =>
+      element.style.setProperty('--hero-swipe', offset ? `${offset}px` : '0px')
+    const reset = () => {
+      start = null
+      sideways = false
+      follow(0)
+    }
+    const down = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || !event.isPrimary) return
+      if ((event.target as Element | null)?.closest('.hero__film-list')) return
+      start = { x: event.clientX, y: event.clientY, time: event.timeStamp, id: event.pointerId }
+      sideways = false
+      setHint(false)
+    }
+    const move = (event: PointerEvent) => {
+      if (!start || event.pointerId !== start.id) return
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      if (!sideways && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) sideways = true
+      // The film leans a little way after the finger, so the gesture feels connected.
+      if (sideways && !reducedMotion()) follow(Math.max(-18, Math.min(18, dx * 0.2)))
+    }
+    const up = (event: PointerEvent) => {
+      if (!start || event.pointerId !== start.id) return
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      const quick = event.timeStamp - start.time < SWIPE_TIME
+      reset()
+      if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO || !quick)
+        return
+      swallowClick = event.timeStamp
+      writeHint('done')
+      step.current(dx < 0 ? 1 : -1)
+    }
+    // The finger may lift over a button or link; a swipe must not also press it.
+    const click = (event: MouseEvent) => {
+      if (swallowClick && event.timeStamp - swallowClick < 500) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      swallowClick = 0
+    }
+    host.addEventListener('pointerdown', down, { passive: true })
+    host.addEventListener('pointermove', move, { passive: true })
+    host.addEventListener('pointerup', up)
+    host.addEventListener('pointercancel', reset)
+    host.addEventListener('click', click, true)
+    return () => {
+      host.removeEventListener('pointerdown', down)
+      host.removeEventListener('pointermove', move)
+      host.removeEventListener('pointerup', up)
+      host.removeEventListener('pointercancel', reset)
+      host.removeEventListener('click', click, true)
+      follow(0)
+    }
+  }, [mobile, choices])
+
+  // Show the swipe hint once the opening has settled, then let it go.
+  useEffect(() => {
+    if (!mobile || choices < 2) return
+    const seen = readHint()
+    if (seen === 'done' || Number(seen) >= HINT_VISITS) return
+    const show = setTimeout(() => {
+      // Not if they have already found the gesture or scrolled past the hero.
+      if (readHint() === 'done' || !visible.current) return
+      writeHint(String(Number(seen ?? 0) + 1))
+      setHint(true)
+    }, 2400)
+    const hide = setTimeout(() => setHint(false), 2400 + 4800)
+    return () => {
+      clearTimeout(show)
+      clearTimeout(hide)
+      setHint(false)
+    }
+  }, [mobile, choices])
+
+  // Keep the current film's name in view in the sideways-scrolling list on phones.
+  useEffect(() => {
+    const row = list.current
+    const chip = row?.children[selection.active] as HTMLElement | undefined
+    if (!mobile || !row || !chip || row.scrollWidth <= row.clientWidth) return
+    row.scrollTo({
+      left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2,
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    })
+  }, [selection.active, mobile])
+
   useEffect(() => {
     if (selection.previous === null) return
     const timer = setTimeout(() => setSelection((current) => ({ ...current, previous: null })), 700)
@@ -331,7 +466,7 @@ export function HeroFilms({
     <>
       <div
         ref={stage}
-        className="hero__video"
+        className={`hero__video${hint ? ' is-hinting' : ''}`}
         aria-hidden="true"
         data-active-film={films[selection.active]?.id}
       >
@@ -365,6 +500,15 @@ export function HeroFilms({
         })}
       </div>
       {children}
+      {mobile && choices > 1 && (
+        // Visual only: the film buttons below offer the same choice to every visitor.
+        <div className={`hero__swipe-hint${hint ? ' is-visible' : ''}`} aria-hidden="true">
+          <span className="hero__swipe-track">
+            <span className="hero__swipe-finger" />
+          </span>
+          Swipe for more films
+        </div>
+      )}
       <div
         className="hero__films"
         role="group"
@@ -375,7 +519,7 @@ export function HeroFilms({
         }}
       >
         {films.length > 1 && (
-          <div className="hero__film-list">
+          <div className="hero__film-list" ref={list}>
             {films.map((film, index) => (
               <button
                 key={film.id}

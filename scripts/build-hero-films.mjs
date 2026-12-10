@@ -4,6 +4,10 @@
  * Originals live in media-import/originals (git-ignored). iPhone HDR (HLG) footage is tone-mapped
  * to SDR with VideoToolbox, so this script needs macOS. Hero films are 30 fps loops with
  * loudness-normalised audio (they start muted on the site); the reels keep their original audio and are written to media-import/reels for upload through the CMS.
+ *
+ *   node scripts/build-hero-films.mjs --hero --only=sangeet,sufi       # named hero films only
+ *   node scripts/build-hero-films.mjs --reels                          # every reel whose original is here
+ *   node scripts/build-hero-films.mjs --reels --only=reel-goan-haldi   # named reels only
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -11,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const original = (name) => path.join(root, `media-import/originals/${name}.MP4`)
+const original = (name, ext = 'MP4') => path.join(root, `media-import/originals/${name}.${ext}`)
 
 // Crops are [width, height, x, y] in source pixels. They keep clear of the burned-in titles at
 // the top and the #YourDreamAnchor watermark at the bottom of each reel.
@@ -35,13 +39,31 @@ const clips = [
     mobileCrop: [1080, 1660, 0, 20],
   },
   {
+    // v3 (December 2026): Sanket & Krisha's sangeet at MG Magnus, replacing the beach-reel cut.
     name: 'sangeet',
-    source: 'IMG_3836',
+    version: 'v3',
+    source: 'IMG_5779',
     hdr: true,
-    start: 54,
+    start: 33,
     duration: 10,
-    desktopCrop: [1080, 608, 0, 480],
-    mobileCrop: [1080, 1720, 0, 40],
+    desktopCrop: [2160, 1215, 0, 1050],
+    desktopSize: [1920, 1080],
+    mobileCrop: [2160, 2640, 0, 800],
+    mobileSize: [1080, 1320],
+  },
+  {
+    // Anuj & Anukriti's Sufi night. The "Ishq Sufiyana" title stays on screen for the whole reel,
+    // so both crops start below it.
+    name: 'sufi',
+    version: 'v1',
+    source: 'IMG_5773',
+    hdr: true,
+    start: 25,
+    duration: 10,
+    desktopCrop: [2160, 1215, 0, 1060],
+    desktopSize: [1920, 1080],
+    mobileCrop: [2100, 2567, 30, 990],
+    mobileSize: [1080, 1320],
   },
   {
     name: 'games',
@@ -61,6 +83,44 @@ const reels = [
   { name: 'reel-mehendi-celebration', source: 'IMG_3811', hdr: true, posterAt: 13 },
   { name: 'reel-ishq-wala-love', source: 'IMG_3649', hdr: false, posterAt: 17 },
   { name: 'reel-iit-madras-haldi', source: 'IMG_3828', hdr: true, posterAt: 12 },
+  // December 2026. The 720p files are Instagram exports: they keep their size rather than being
+  // upscaled, and the ones already in web-ready H.264 are copied as they are (`copy`), since
+  // re-encoding them only made them larger and softer.
+  { name: 'reel-sanket-krisha-sangeet', source: 'IMG_5779', hdr: true, posterAt: 7 },
+  { name: 'reel-ishq-sufiyana', source: 'IMG_5773', hdr: true, posterAt: 23 },
+  {
+    name: 'reel-sagai-chunni',
+    source: 'IMG_5742',
+    ext: 'MOV',
+    hdr: true,
+    size: [720, 1280],
+    posterAt: 28,
+  },
+  { name: 'reel-number-rush', source: 'IMG_5734', hdr: false, posterAt: 7 },
+  {
+    name: 'reel-goa-sangeet',
+    source: 'IMG_5776',
+    hdr: false,
+    size: [720, 1280],
+    copy: true,
+    posterAt: 12,
+  },
+  {
+    name: 'reel-carnival-haldi',
+    source: 'IMG_5777',
+    hdr: false,
+    size: [720, 1280],
+    copy: true,
+    posterAt: 10,
+  },
+  {
+    name: 'reel-goan-haldi',
+    source: 'IMG_5778',
+    hdr: false,
+    size: [720, 1280],
+    copy: true,
+    posterAt: 13,
+  },
 ]
 
 const version = 'v2'
@@ -68,6 +128,10 @@ const heroOutput = path.join(root, 'public/media')
 const reelOutput = path.join(root, 'media-import/reels')
 const onlyHero = process.argv.includes('--hero')
 const onlyReels = process.argv.includes('--reels')
+const only = process.argv
+  .find((arg) => arg.startsWith('--only='))
+  ?.slice(7)
+  .split(',')
 
 const run = (args) =>
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...args], { stdio: 'pipe' })
@@ -130,6 +194,7 @@ const exports = []
 if (!onlyReels) {
   fs.mkdirSync(heroOutput, { recursive: true })
   for (const clip of clips) {
+    if (only && !only.includes(clip.name)) continue
     const input = original(clip.source)
     if (!fs.existsSync(input)) throw new Error(`Original footage is missing: ${input}`)
     const measured = measure(input, clip.start, clip.duration)
@@ -137,7 +202,7 @@ if (!onlyReels) {
       const crop = device === 'desktop' ? clip.desktopCrop : clip.mobileCrop
       const dimensions =
         (device === 'desktop' ? clip.desktopSize : clip.mobileSize) ?? crop.slice(0, 2)
-      const filename = `hero-${clip.name}-${device}-${version}`
+      const filename = `hero-${clip.name}-${device}-${clip.version ?? version}`
       const filter = `${toneMap(clip.hdr)}format=yuv420p,crop=${crop.join(':')},scale=${dimensions.join(':')}:flags=lanczos,fps=30,setsar=1`
       const video = path.join(heroOutput, `${filename}.mp4`)
       run([
@@ -180,15 +245,28 @@ if (!onlyReels) {
     }
   }
 
+  // With --only, keep the record of the films that were not rebuilt.
+  const record = path.join(root, 'design/hero-films.json')
+  const rebuilt = new Set(exports.map((entry) => entry.name))
+  const kept =
+    only && fs.existsSync(record)
+      ? JSON.parse(fs.readFileSync(record, 'utf8')).exports.filter(
+          (entry) => !rebuilt.has(entry.name) && clips.some((clip) => clip.name === entry.name),
+        )
+      : []
   fs.mkdirSync(path.join(root, 'design'), { recursive: true })
   fs.writeFileSync(
-    path.join(root, 'design/hero-films.json'),
+    record,
     JSON.stringify(
       {
         encoding:
           'H.264 High, CRF 20 desktop / 22 phone, capped at 5 / 4.5 Mbps, 30 fps, AAC 128 kbps audio at -16 LUFS with fades, fast start',
-        note: 'HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled except the 4K games film, which is downscaled.',
-        exports,
+        note: 'HDR (HLG) iPhone originals are tone-mapped to BT.709 SDR. Crops avoid burned-in titles and the watermark; nothing is upscaled, and the 4K films are downscaled.',
+        exports: [...kept, ...exports].sort(
+          (a, b) =>
+            clips.findIndex((clip) => clip.name === a.name) -
+            clips.findIndex((clip) => clip.name === b.name),
+        ),
       },
       null,
       2,
@@ -199,22 +277,34 @@ if (!onlyReels) {
 if (!onlyHero) {
   fs.mkdirSync(reelOutput, { recursive: true })
   for (const reel of reels) {
+    if (only && !only.includes(reel.name)) continue
+    const input = original(reel.source, reel.ext)
+    if (!fs.existsSync(input)) {
+      console.log(`${reel.name}: skipped, original not on this machine (${input})`)
+      continue
+    }
     const video = path.join(reelOutput, `${reel.name}.mp4`)
-    run([
-      ...decode(reel.hdr),
-      '-i',
-      original(reel.source),
-      '-vf',
-      `${toneMap(reel.hdr)}format=yuv420p,scale=1080:1920:flags=lanczos,fps=30,setsar=1`,
-      ...h264(23, '5M'),
-      '-c:a',
-      'aac',
-      '-b:a',
-      '128k',
-      '-y',
-      video,
-    ])
+    const [width, height] = reel.size ?? [1080, 1920]
+    run(
+      reel.copy
+        ? ['-i', input, '-c', 'copy', '-movflags', '+faststart', '-y', video]
+        : [
+            ...decode(reel.hdr),
+            '-i',
+            input,
+            '-vf',
+            `${toneMap(reel.hdr)}format=yuv420p,scale=${width}:${height}:flags=lanczos,fps=30,setsar=1`,
+            // 720p needs about half the bitrate of 1080p for the same look.
+            ...h264(23, height > 1280 ? '5M' : '2.5M'),
+            '-c:a',
+            'aac',
+            '-b:a',
+            '128k',
+            '-y',
+            video,
+          ],
+    )
     poster(video, reel.posterAt, path.join(reelOutput, `${reel.name}-poster.jpg`))
-    console.log(`${reel.name}: 1080 × 1920, ${megabytes(video)} MB`)
+    console.log(`${reel.name}: ${width} × ${height}, ${megabytes(video)} MB`)
   }
 }

@@ -303,6 +303,29 @@ describe('the curated hero films', () => {
     expect(video(view.container, 0).muted).toBe(true)
   })
 
+  it('plays the Sufi night and the December sangeet films with sound', () => {
+    const lineup = heroFilms(undefined, undefined, [
+      { id: 's', label: 'Sangeet', source: 'sangeet' },
+      { id: 'q', label: 'Sufi night', source: 'sufi' },
+    ])
+    expect(lineup).toEqual([
+      expect.objectContaining({
+        label: 'Sangeet',
+        src: '/media/hero-sangeet-desktop-v3.mp4',
+        mobileSrc: '/media/hero-sangeet-mobile-v3.mp4',
+        audio: true,
+      }),
+      expect.objectContaining({
+        label: 'Sufi night',
+        src: '/media/hero-sufi-desktop-v1.mp4',
+        poster: '/media/hero-sufi-desktop-v1-poster.jpg',
+        mobileSrc: '/media/hero-sufi-mobile-v1.mp4',
+        mobilePoster: '/media/hero-sufi-mobile-v1-poster.jpg',
+        audio: true,
+      }),
+    ])
+  })
+
   it('keeps a custom CMS video and a poster-only hero independent of the curated lineup', () => {
     expect(heroFilms('https://example.com/new-film.mp4', '/custom.jpg')).toEqual([
       {
@@ -318,5 +341,113 @@ describe('the curated hero films', () => {
     expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/still.jpg')
     expect(view.container.textContent).toBe('Site content')
     expect(view.queryByRole('group')).toBeNull()
+  })
+})
+
+describe('swiping between hero films on a phone', () => {
+  const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1 }
+  const swipe = (target: Element, dx: number, dy = 0) => {
+    fireEvent.pointerDown(target, { ...touch, clientX: 200, clientY: 400 })
+    fireEvent.pointerMove(target, { ...touch, clientX: 200 + dx / 2, clientY: 400 + dy / 2 })
+    fireEvent.pointerUp(target, { ...touch, clientX: 200 + dx, clientY: 400 + dy })
+  }
+  const pending = (container: HTMLElement) =>
+    container.querySelector('[aria-busy="true"]')?.getAttribute('aria-label')
+
+  beforeEach(() => {
+    phone.matches = true
+    localStorage.clear()
+  })
+
+  it('shows the next film on a leftward swipe and the previous one on a rightward swipe', async () => {
+    const view = mount()
+    swipe(view.container, -120)
+    expect(pending(view.container)).toBe('Show sangeet film')
+    await decode(video(view.container, 1))
+    expect(active(view.container)).toBe('sangeet')
+
+    swipe(view.container, 120)
+    expect(pending(view.container)).toBe('Show mehendi film')
+    // From the first film, a rightward swipe wraps round to the last.
+    await decode(video(view.container, 0))
+    swipe(view.container, 120)
+    expect(pending(view.container)).toBe('Show haldi film')
+  })
+
+  it('leaves scrolling, short drags, mouse drags and the film-name row alone', () => {
+    const view = mount()
+    swipe(view.container, -30)
+    swipe(view.container, -70, 140)
+    swipe(view.container.querySelector('.hero__film-list')!, -160)
+    const mouse = { pointerType: 'mouse', isPrimary: true, pointerId: 2 }
+    fireEvent.pointerDown(view.container, { ...mouse, clientX: 300, clientY: 400 })
+    fireEvent.pointerUp(view.container, { ...mouse, clientX: 100, clientY: 400 })
+    expect(pending(view.container)).toBeUndefined()
+    expect(active(view.container)).toBe('mehendi')
+  })
+
+  it('does not press a button the swipe ends on', () => {
+    const pressed = vi.fn()
+    const view = render(
+      React.createElement(
+        HeroFilms,
+        { films },
+        React.createElement('button', { type: 'button', onClick: pressed }, 'Check your date'),
+      ),
+    )
+    const button = view.getByRole('button', { name: 'Check your date' })
+    swipe(button, -120)
+    fireEvent.click(button)
+    expect(pressed).not.toHaveBeenCalled()
+    expect(pending(view.container)).toBe('Show sangeet film')
+    fireEvent.click(button)
+    expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it('swipes only on phones', () => {
+    phone.matches = false
+    const view = mount()
+    swipe(view.container, -120)
+    expect(pending(view.container)).toBeUndefined()
+    expect(view.container.querySelector('.hero__swipe-hint')).toBeNull()
+  })
+
+  it('hints at the gesture on early visits until the visitor has swiped', () => {
+    vi.useFakeTimers()
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    const hint = () => view.container.querySelector('.hero__swipe-hint.is-visible')
+    expect(hint()).toBeNull()
+    act(() => vi.advanceTimersByTime(2500))
+    expect(hint()).not.toBeNull()
+    expect(view.container.querySelector('.hero__video.is-hinting')).not.toBeNull()
+    expect(localStorage.getItem('yda:hero-swipe-hint')).toBe('1')
+
+    act(() => swipe(view.container, -120))
+    expect(hint()).toBeNull()
+    expect(localStorage.getItem('yda:hero-swipe-hint')).toBe('done')
+    cleanup()
+
+    const again = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    act(() => vi.advanceTimersByTime(8000))
+    expect(again.container.querySelector('.hero__swipe-hint.is-visible')).toBeNull()
+  })
+
+  it('stops hinting after three visits and lets the hint go on its own', () => {
+    vi.useFakeTimers()
+    localStorage.setItem('yda:hero-swipe-hint', '2')
+    const view = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    act(() => vi.advanceTimersByTime(2500))
+    expect(view.container.querySelector('.hero__swipe-hint.is-visible')).not.toBeNull()
+    act(() => vi.advanceTimersByTime(5000))
+    expect(view.container.querySelector('.hero__swipe-hint.is-visible')).toBeNull()
+    cleanup()
+
+    const fourth = mount()
+    act(() => VisibilityObserver.current.enter(true))
+    act(() => vi.advanceTimersByTime(8000))
+    expect(fourth.container.querySelector('.hero__swipe-hint.is-visible')).toBeNull()
   })
 })

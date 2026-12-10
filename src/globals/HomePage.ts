@@ -66,7 +66,7 @@ export const HomePage: GlobalConfig = {
                     { label: 'Mehendi', source: 'mehendi', enabled: true },
                     { label: 'Sangeet', source: 'sangeet', enabled: true },
                     { label: 'Games', source: 'games', enabled: true },
-                    { label: 'Wedding', source: 'wedding', enabled: true },
+                    { label: 'Sufi night', source: 'sufi', enabled: true },
                     { label: 'Haldi', source: 'haldi', enabled: true },
                   ],
                   admin: {
@@ -84,11 +84,12 @@ export const HomePage: GlobalConfig = {
                       required: true,
                       defaultValue: 'upload',
                       options: [
-                        { label: 'Wedding — approved film', value: 'wedding' },
+                        { label: 'Wedding — approved film (no sound)', value: 'wedding' },
                         { label: 'Sangeet — approved film', value: 'sangeet' },
                         { label: 'Haldi — approved film', value: 'haldi' },
                         { label: 'Games — approved film', value: 'games' },
                         { label: 'Mehendi — approved film', value: 'mehendi' },
+                        { label: 'Sufi night — approved film', value: 'sufi' },
                         { label: 'Your upload', value: 'upload' },
                       ],
                     },
@@ -222,6 +223,14 @@ export const HomePage: GlobalConfig = {
                 imageField({
                   name: 'portrait',
                   admin: { description: 'Portrait photo of Akshay (tall photos work best).' },
+                }),
+                imageField({
+                  name: 'portraitWide',
+                  label: 'Full-length photo (phones)',
+                  admin: {
+                    description:
+                      'Optional. On phones the portrait opens on this wider shot and moves in to the portrait above as visitors scroll. Use a photo from the same moment, taken from further back.',
+                  },
                 }),
                 { name: 'signature', type: 'text' },
               ],

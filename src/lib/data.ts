@@ -31,7 +31,7 @@ export const getSiteData = cache(async () => {
       collection: 'reels',
       where: { featured: { equals: true } },
       sort: 'order',
-      limit: 24,
+      limit: 48,
       depth: 1,
     }),
     payload.find({

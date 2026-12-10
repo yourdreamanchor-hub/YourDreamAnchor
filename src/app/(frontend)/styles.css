@@ -935,6 +935,130 @@ html:has(main :target) .brand-intro {
   }
 }
 
+/* Swipe between films on phones; the hint is drawn only there. */
+.hero__swipe-hint {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .hero {
+    touch-action: pan-y;
+  }
+
+  /* A little extra zoom so the film can lean with the finger without showing an edge. */
+  .hero__film {
+    scale: 1.06;
+    translate: var(--hero-swipe, 0px) 0;
+    transition:
+      opacity 700ms cubic-bezier(0.4, 0, 0.2, 1),
+      translate 180ms var(--ease);
+  }
+
+  .hero__video.is-hinting .hero__film.is-active {
+    animation: hero-peek 1.6s var(--ease) 300ms 2;
+  }
+
+  .hero__swipe-hint {
+    position: absolute;
+    z-index: 3;
+    top: 24%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 10px 10px;
+    border: 1px solid rgb(246 238 226 / 0.18);
+    border-radius: 999px;
+    background: rgb(13 8 18 / 0.55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    translate: -50% 8px;
+    pointer-events: none;
+    transition:
+      opacity 320ms var(--ease),
+      translate 320ms var(--ease);
+  }
+
+  .hero__swipe-hint.is-visible {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  .hero__swipe-track {
+    position: relative;
+    width: 46px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgb(246 238 226 / 0.14);
+  }
+
+  /* A fingertip sliding right to left, the direction that brings the next film. */
+  .hero__swipe-finger {
+    position: absolute;
+    top: 5px;
+    left: 27px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 4px rgb(233 182 78 / 0.25);
+  }
+
+  .hero__swipe-hint.is-visible .hero__swipe-finger {
+    animation: hero-swipe-finger 1.6s var(--ease) infinite;
+  }
+}
+
+@keyframes hero-swipe-finger {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+    translate: -22px 0;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    translate: -22px 0;
+  }
+}
+
+@keyframes hero-peek {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: -14px 0;
+  }
+}
+
+/* Without motion the hint still explains the gesture, standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .hero__video.is-hinting .hero__film.is-active,
+  .hero__swipe-hint.is-visible .hero__swipe-finger {
+    animation: none;
+  }
+  .hero__swipe-finger {
+    left: 16px;
+  }
+}
+
+[data-motion='off'] .hero__video.is-hinting .hero__film.is-active,
+[data-motion='off'] .hero__swipe-hint.is-visible .hero__swipe-finger {
+  animation: none;
+}
+
 @media (max-width: 800px) {
   .hero__films {
     bottom: max(80px, calc(64px + env(safe-area-inset-bottom)));
@@ -1108,11 +1232,25 @@ html:has(main :target) .brand-intro {
 }
 
 /* Mandap-arch frame */
-.about__portrait img {
+.about__frame {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px 999px var(--radius) var(--radius);
+}
+
+.about__frame img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 999px 999px var(--radius) var(--radius);
+  object-position: 50% 30%;
+}
+
+/* The full-length shot only takes part in the phone scroll below. */
+.about__portrait-wide {
+  display: none;
 }
 
 .about__portrait::before {
@@ -1192,6 +1330,80 @@ html:has(main :target) .brand-intro {
   }
   .about__portrait figcaption {
     right: -10px;
+  }
+}
+
+/* Phones: as the portrait scrolls up, the camera moves in from the full-length shot to the
+   portrait, the gold arch settles behind it and the name card slides in. Scroll-linked, so it
+   follows the visitor's own pace; browsers without scroll timelines show the portrait still. */
+@supports (animation-timeline: view()) {
+  @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+    main:not([data-motion='off']) .about__portrait.has-wide {
+      view-timeline: --about-portrait block;
+    }
+    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-wide {
+      display: block;
+      z-index: 1;
+      transform-origin: 51% 24%;
+      animation: about-dolly-out linear both;
+    }
+    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-main {
+      transform-origin: 46% 26%;
+      animation: about-dolly-in linear both;
+    }
+    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-wide,
+    main:not([data-motion='off']) .about__portrait.has-wide .about__portrait-main {
+      animation-timeline: --about-portrait;
+      animation-range: cover 20% cover 60%;
+    }
+    main:not([data-motion='off']) .about__portrait.has-wide::before {
+      animation: about-arch-settle linear both;
+      animation-timeline: --about-portrait;
+      animation-range: cover 15% cover 50%;
+    }
+    main:not([data-motion='off']) .about__portrait.has-wide figcaption {
+      animation: about-caption-in linear both;
+      animation-timeline: --about-portrait;
+      animation-range: cover 40% cover 62%;
+    }
+  }
+}
+
+@keyframes about-dolly-out {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.45;
+  }
+}
+
+@keyframes about-dolly-in {
+  0%,
+  45% {
+    scale: 1.18;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes about-arch-settle {
+  from {
+    translate: 14px 14px;
+    opacity: 0.2;
+  }
+}
+
+@keyframes about-caption-in {
+  from {
+    opacity: 0;
+    translate: 28px 0;
   }
 }
 
@@ -1515,11 +1727,13 @@ html:has(main :target) .brand-intro {
 .reel--mehendi .reel__tag {
   background: var(--haldi);
 }
-.reel--sangeet .reel__tag {
+.reel--sangeet .reel__tag,
+.reel--sufi .reel__tag {
   background: var(--violet);
   color: #fff;
 }
 .reel--wedding .reel__tag,
+.reel--engagement .reel__tag,
 .reel--reception .reel__tag {
   background: var(--rani);
   color: #fff;

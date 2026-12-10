@@ -19,15 +19,23 @@ export type HeroFilm = {
 }
 
 // Rebuilt by scripts/build-hero-films.mjs from the original iPhone footage.
-const additionalFilms: HeroFilm[] = ['mehendi', 'sangeet', 'games', 'haldi'].map((id) => ({
+const curatedFilm = (id: string, label: string, version: string): HeroFilm => ({
   id,
-  label: id.charAt(0).toUpperCase() + id.slice(1),
-  src: `/media/hero-${id}-desktop-v2.mp4`,
-  poster: `/media/hero-${id}-desktop-v2-poster.jpg`,
-  mobileSrc: `/media/hero-${id}-mobile-v2.mp4`,
-  mobilePoster: `/media/hero-${id}-mobile-v2-poster.jpg`,
+  label,
+  src: `/media/hero-${id}-desktop-${version}.mp4`,
+  poster: `/media/hero-${id}-desktop-${version}-poster.jpg`,
+  mobileSrc: `/media/hero-${id}-mobile-${version}.mp4`,
+  mobilePoster: `/media/hero-${id}-mobile-${version}-poster.jpg`,
   audio: true,
-}))
+})
+const additionalFilms: HeroFilm[] = [
+  curatedFilm('mehendi', 'Mehendi', 'v2'),
+  curatedFilm('sangeet', 'Sangeet', 'v3'),
+  curatedFilm('games', 'Games', 'v2'),
+  curatedFilm('haldi', 'Haldi', 'v2'),
+]
+/** Selectable in the CMS film list; not part of the fallback line-up for older content. */
+const sufiFilm = curatedFilm('sufi', 'Sufi night', 'v1')
 
 /** Use the approved export for the original film; new CMS uploads keep their own video and poster. */
 export function heroMedia(
@@ -46,7 +54,11 @@ export function heroFilms(
   configured?: Home['hero']['films'],
 ): HeroFilm[] {
   if (configured !== undefined && configured !== null) {
-    const presets = [{ ...approvedHero, id: 'wedding', label: 'Wedding' }, ...additionalFilms]
+    const presets = [
+      { ...approvedHero, id: 'wedding', label: 'Wedding' },
+      ...additionalFilms,
+      sufiFilm,
+    ]
     const films = configured
       .filter((row) => row.enabled !== false)
       .flatMap((row, index) => {

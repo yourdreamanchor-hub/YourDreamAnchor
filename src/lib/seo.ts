@@ -35,6 +35,7 @@ export function pageMetadata(
     title?: string
     description?: string
     image?: Media | number | null
+    article?: { published: string; modified: string; section: string }
   } = {},
 ): Metadata {
   const title = options.title || settings.metaTitle || defaultSeoTitle
@@ -50,7 +51,10 @@ export function pageMetadata(
     metadataBase: new URL(publicSiteOrigin),
     title,
     description,
-    alternates: { canonical: canonicalURL(options.path) },
+    alternates: {
+      canonical: canonicalURL(options.path),
+      types: { 'application/rss+xml': canonicalURL('/blog/feed.xml') },
+    },
     authors: [{ name: settings.anchorName, url: canonicalURL('/#about') }],
     robots: {
       index,
@@ -67,7 +71,15 @@ export function pageMetadata(
       ? { google: settings.googleSiteVerification.trim() }
       : undefined,
     openGraph: {
-      type: 'website',
+      ...(options.article
+        ? {
+            type: 'article' as const,
+            publishedTime: options.article.published,
+            modifiedTime: options.article.modified,
+            section: options.article.section,
+            authors: [canonicalURL('/#about')],
+          }
+        : { type: 'website' as const }),
       locale: 'en_IN',
       siteName: settings.brandName,
       title,
@@ -196,4 +208,104 @@ export function businessGraph(
       ],
     })
   return { '@context': 'https://schema.org', '@graph': graph }
+}
+
+/** A blog post as an Article by the anchor, linked to the site's business graph. */
+export function articleGraph(
+  settings: SiteSetting,
+  post: {
+    path: string
+    title: string
+    description: string
+    image?: Media | number | null
+    published: string
+    modified: string
+    section: string
+    words?: number
+    videos?: {
+      title: string
+      description: string
+      thumbnail: string
+      contentUrl?: string
+      embedUrl?: string
+      uploadDate: string
+    }[]
+  },
+) {
+  const url = canonicalURL(post.path)
+  const image = absolutePublicURL(mediaUrl(post.image, 'wide'))
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
+        headline: post.title,
+        description: post.description,
+        url,
+        mainEntityOfPage: url,
+        image: image ? [image] : undefined,
+        datePublished: post.published,
+        dateModified: post.modified,
+        articleSection: post.section,
+        wordCount: post.words,
+        inLanguage: 'en-IN',
+        video: post.videos?.length
+          ? post.videos.map((video) => ({
+              '@type': 'VideoObject',
+              name: video.title,
+              description: video.description,
+              thumbnailUrl: [video.thumbnail],
+              contentUrl: video.contentUrl,
+              embedUrl: video.embedUrl,
+              uploadDate: video.uploadDate,
+              inLanguage: 'en-IN',
+            }))
+          : undefined,
+        author: {
+          '@type': 'Person',
+          '@id': canonicalURL('/#anchor'),
+          name: settings.anchorName,
+          url: canonicalURL('/#about'),
+        },
+        publisher: {
+          '@type': 'Organization',
+          '@id': canonicalURL('/#organization'),
+          name: settings.brandName,
+          url: canonicalURL(),
+        },
+        isPartOf: { '@type': 'Blog', '@id': canonicalURL('/blog#blog') },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: settings.brandName, item: canonicalURL() },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: canonicalURL('/blog') },
+          { '@type': 'ListItem', position: 3, name: post.title, item: url },
+        ],
+      },
+    ],
+  }
+}
+
+/** The blog list page and the stories in it. */
+export function blogGraph(
+  settings: SiteSetting,
+  posts: { title: string; path: string; published: string }[],
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    '@id': canonicalURL('/blog#blog'),
+    name: `${settings.brandName} blog`,
+    url: canonicalURL('/blog'),
+    inLanguage: 'en-IN',
+    publisher: { '@id': canonicalURL('/#organization') },
+    blogPost: posts.map((post) => ({
+      '@type': 'BlogPosting',
+      headline: post.title,
+      url: canonicalURL(post.path),
+      datePublished: post.published,
+    })),
+  }
 }

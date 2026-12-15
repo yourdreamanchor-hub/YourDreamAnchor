@@ -34,7 +34,7 @@ export const viewport: Viewport = { themeColor: '#0d0812' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en-IN" className={`${display.variable} ${sans.variable}`}>
       <body>
         {children}
         <LivePreviewListener />

@@ -48,6 +48,7 @@ export function SiteFooter({
             </a>
           )}
           <a href="#contact">{settings.bookingLabel || 'Book a date'}</a>
+          <Link href="/blog">Blog</Link>
           <Link href="/privacy">Privacy</Link>
         </div>
         {cityPages.length > 0 && (

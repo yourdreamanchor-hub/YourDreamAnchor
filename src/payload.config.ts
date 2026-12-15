@@ -13,6 +13,7 @@ import { Reels } from './collections/Reels'
 import { Testimonials } from './collections/Testimonials'
 import { Inquiries } from './collections/Inquiries'
 import { CityPages } from './collections/CityPages'
+import { Posts } from './collections/Posts'
 import { HomePage } from './globals/HomePage'
 import { SiteSettings } from './globals/SiteSettings'
 import { migrations } from './migrations'
@@ -56,7 +57,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [CityPages, Reels, Media, Testimonials, Inquiries, Users],
+  collections: [CityPages, Posts, Reels, Media, Testimonials, Inquiries, Users],
   globals: [HomePage, SiteSettings],
   editor: lexicalEditor(),
   secret: env.PAYLOAD_SECRET || '',

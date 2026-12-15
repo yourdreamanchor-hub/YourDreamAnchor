@@ -63,3 +63,38 @@ export const getSiteData = cache(async () => {
 })
 
 export type SiteData = Awaited<ReturnType<typeof getSiteData>>
+
+/** Published blog posts, newest first, with covers for the list. */
+export const getPosts = cache(async () => {
+  const payload = await getPayload({ config: await config })
+  const posts = await payload.find({
+    collection: 'posts',
+    where: { published: { equals: true } },
+    sort: '-publishedAt',
+    depth: 1,
+    pagination: false,
+    limit: 0,
+    select: {
+      title: true,
+      slug: true,
+      category: true,
+      excerpt: true,
+      cover: true,
+      publishedAt: true,
+      updatedAt: true,
+    },
+  })
+  return posts.docs
+})
+
+/** One published post with its videos, photos and reviews loaded. */
+export const getPost = cache(async (slug: string) => {
+  const payload = await getPayload({ config: await config })
+  const posts = await payload.find({
+    collection: 'posts',
+    where: { and: [{ slug: { equals: slug } }, { published: { equals: true } }] },
+    depth: 2,
+    limit: 1,
+  })
+  return posts.docs[0] ?? null
+})

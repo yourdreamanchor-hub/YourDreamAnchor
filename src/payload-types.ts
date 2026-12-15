@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     'city-pages': CityPage;
+    posts: Post;
     reels: Reel;
     media: Media;
     testimonials: Testimonial;
@@ -81,6 +82,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     'city-pages': CityPagesSelect<false> | CityPagesSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
     reels: ReelsSelect<false> | ReelsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
@@ -233,6 +235,135 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * Stories for the blog. Build each post from text, event videos, photos, real reviews and tips. Turn on Show on website to publish.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  /**
+   * The web address: yourdreamanchor.com/blog/your-slug
+   */
+  slug: string;
+  published?: boolean | null;
+  publishedAt: string;
+  category: 'haldi' | 'sangeet' | 'games' | 'destination' | 'planning';
+  /**
+   * One or two sentences for the blog list, search results and shared links.
+   */
+  excerpt: string;
+  /**
+   * Shown on the blog list and when the post is shared.
+   */
+  cover: number | Media;
+  /**
+   * Optional. An uploaded reel that plays silently behind the post’s title.
+   */
+  coverReel?: (number | null) | Reel;
+  body: (
+    | {
+        content: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'prose';
+      }
+    | {
+        /**
+         * One to three videos from the library. Uploaded reels play in the post; YouTube films open the player.
+         */
+        reels: (number | Reel)[];
+        caption?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'reels';
+      }
+    | {
+        /**
+         * A few seconds from an uploaded event video, playing silently on a loop like a living photo.
+         */
+        clips: {
+          reel: number | Reel;
+          start: number;
+          length: number;
+          id?: string | null;
+        }[];
+        caption?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'clips';
+      }
+    | {
+        images: (number | Media)[];
+        caption?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'photos';
+      }
+    | {
+        /**
+         * A real review or comment from the library, shown word for word.
+         */
+        testimonial: number | Testimonial;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'review';
+      }
+    | {
+        /**
+         * A short line in large type. Hinglish is welcome.
+         */
+        text: string;
+        /**
+         * Optional small line underneath, such as a translation.
+         */
+        note?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'pullQuote';
+      }
+    | {
+        title: string;
+        body: string;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'tip';
+      }
+    | {
+        heading: string;
+        body?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'booking';
+      }
+  )[];
+  /**
+   * Leave empty to use the post title.
+   */
+  metaTitle?: string | null;
+  /**
+   * Leave empty to use the excerpt.
+   */
+  metaDescription?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Uploaded clips and YouTube wedding films shown in the "Moments" showcase.
@@ -389,6 +520,10 @@ export interface PayloadLockedDocument {
         value: number | CityPage;
       } | null)
     | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
         relationTo: 'reels';
         value: number | Reel;
       } | null)
@@ -474,6 +609,97 @@ export interface CityPagesSelect<T extends boolean = true> {
         question?: T;
         answer?: T;
         id?: T;
+      };
+  metaTitle?: T;
+  metaDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  published?: T;
+  publishedAt?: T;
+  category?: T;
+  excerpt?: T;
+  cover?: T;
+  coverReel?: T;
+  body?:
+    | T
+    | {
+        prose?:
+          | T
+          | {
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reels?:
+          | T
+          | {
+              reels?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        clips?:
+          | T
+          | {
+              clips?:
+                | T
+                | {
+                    reel?: T;
+                    start?: T;
+                    length?: T;
+                    id?: T;
+                  };
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        photos?:
+          | T
+          | {
+              images?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        review?:
+          | T
+          | {
+              testimonial?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pullQuote?:
+          | T
+          | {
+              text?: T;
+              note?: T;
+              id?: T;
+              blockName?: T;
+            };
+        tip?:
+          | T
+          | {
+              title?: T;
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
+        booking?:
+          | T
+          | {
+              heading?: T;
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   metaTitle?: T;
   metaDescription?: T;

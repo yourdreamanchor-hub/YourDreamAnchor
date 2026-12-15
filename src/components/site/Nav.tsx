@@ -221,7 +221,11 @@ export function Nav({
                 href={link.href}
                 className="nav__item"
                 style={{ '--nav-order': index } as React.CSSProperties}
-                aria-current={active === link.href.slice(1) ? 'location' : undefined}
+                aria-current={
+                  link.href.startsWith('#') && active === link.href.slice(1)
+                    ? 'location'
+                    : undefined
+                }
                 onClick={() => closeMenu(link.href)}
               >
                 <span>{link.label}</span>

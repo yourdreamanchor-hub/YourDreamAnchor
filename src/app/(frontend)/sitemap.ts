@@ -1,16 +1,31 @@
 import type { MetadataRoute } from 'next'
-import { getCityPages, getSiteData } from '@/lib/data'
+import { blogPath, postVideos } from '@/lib/blog'
+import { getCityPages, getPost, getPosts, getSiteData } from '@/lib/data'
 import { cityPath, isInCity } from '@/lib/locations'
 import { asMedia, mediaUrl } from '@/lib/media'
 import { absolutePublicURL, canonicalURL, latestModified } from '@/lib/seo'
 
 export const revalidate = 60
 
+// Next.js writes sitemap video fields as they are, so text with "&" must be escaped here.
+const xmlText = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ home, settings, reels, testimonials }, pages] = await Promise.all([
+  const [{ home, settings, reels, testimonials }, pages, posts] = await Promise.all([
     getSiteData(),
     getCityPages(),
+    getPosts(),
   ])
+  // Full posts, for the videos each story shows.
+  const stories = (await Promise.all(posts.map((post) => getPost(post.slug)))).filter(
+    (post) => post !== null,
+  )
   const photos = [
     home.about?.portrait,
     settings.shareImage,
@@ -39,6 +54,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     },
     { url: canonicalURL('/privacy') },
+    ...(posts.length
+      ? [
+          {
+            url: canonicalURL('/blog'),
+            lastModified: latestModified(...posts.map((post) => post.updatedAt)),
+          },
+        ]
+      : []),
+    ...stories.map((post) => {
+      const imageURL = absolutePublicURL(mediaUrl(post.cover, 'wide'))
+      const videos = postVideos(post).map((video) => ({
+        title: xmlText(video.title),
+        description: xmlText(video.description),
+        thumbnail_loc: video.thumbnail,
+        content_loc: video.embedUrl ? undefined : video.contentUrl,
+        player_loc: video.embedUrl,
+        publication_date: video.uploadDate,
+        family_friendly: 'yes' as const,
+      }))
+      return {
+        url: canonicalURL(blogPath(post.slug)),
+        lastModified: latestModified(post.updatedAt, post.publishedAt),
+        images: imageURL ? [imageURL] : undefined,
+        videos: videos.length ? videos : undefined,
+      }
+    }),
     ...pages.map((page) => {
       const image = page.image || home.destinations?.find((d) => isInCity(d.city, page.city))?.image
       const imageURL = absolutePublicURL(mediaUrl(image, 'wide'))

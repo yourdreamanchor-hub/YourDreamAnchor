@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 import { eventTypes } from '@/collections/Inquiries'
@@ -14,7 +15,8 @@ import { Testimonials } from '@/components/site/Testimonials'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteImage } from '@/components/site/SiteImage'
 import { WhatsAppFloat, WhatsAppIcon } from '@/components/site/WhatsAppButton'
-import { asMedia, getCityPages, getSiteData, mediaUrl } from '@/lib/data'
+import { PostCard } from '@/components/site/blog/PostCard'
+import { asMedia, getCityPages, getPosts, getSiteData, mediaUrl } from '@/lib/data'
 import { gamesBackdrop, navigationLinks, selectedLogo } from '@/lib/site-content'
 import { cityPath, isInCity } from '@/lib/locations'
 import { reelCards as makeReelCards } from '@/lib/reel-cards'
@@ -25,10 +27,12 @@ import { whatsappDigits, whatsappUrl } from '@/lib/whatsapp'
 export const revalidate = 60
 
 export default async function HomePage() {
-  const [{ home, settings, reels, testimonials, gameReels }, cityPages] = await Promise.all([
+  const [{ home, settings, reels, testimonials, gameReels }, cityPages, posts] = await Promise.all([
     getSiteData(),
     getCityPages(),
+    getPosts(),
   ])
+  const latestPosts = posts.slice(0, 3)
   const { hero } = home
   const films = heroFilms(mediaUrl(hero.video), mediaUrl(hero.poster, 'wide'), hero.films)
   const logo = selectedLogo(settings, mediaUrl(settings.logo))
@@ -395,6 +399,30 @@ export default async function HomePage() {
                   sourceHandle: t.sourceHandle,
                 }))}
               />
+            </div>
+          </section>
+        )}
+
+        {/* BLOG */}
+        {latestPosts.length > 0 && (
+          <section id="stories" className="section home-stories" aria-labelledby="stories-title">
+            <div className="container">
+              <div className="home-stories__head" data-reveal="heading">
+                <div>
+                  <p className="eyebrow">From the blog</p>
+                  <h2 id="stories-title" className="h2">
+                    Ideas from <em>real celebrations.</em>
+                  </h2>
+                </div>
+                <Link href="/blog" className="link home-stories__all">
+                  All stories <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+              <div className="post-cards home-stories__cards" data-reveal-group>
+                {latestPosts.map((post) => (
+                  <PostCard key={post.id} post={post} compact />
+                ))}
+              </div>
             </div>
           </section>
         )}

@@ -22,13 +22,18 @@ const original = (name, ext = 'MP4') => path.join(root, `media-import/originals/
 // the top and the #YourDreamAnchor watermark at the bottom of each reel.
 const clips = [
   {
+    // v3 (December 2026): Yash & Sakshi's sunset haldi by the sea at Holiday Inn Resort, Goa,
+    // shot in 4K; replaces the 1080 × 608 beach-reel cut. The haldi under the pastel arches.
     name: 'haldi',
-    source: 'IMG_3836',
+    version: 'v3',
+    source: 'IMG_5961',
     hdr: true,
-    start: 17,
-    duration: 12,
-    desktopCrop: [1080, 608, 0, 400],
-    mobileCrop: [1080, 1720, 0, 40],
+    start: 41,
+    duration: 10,
+    desktopCrop: [2160, 1215, 0, 1050],
+    desktopSize: [1920, 1080],
+    mobileCrop: [2160, 2640, 0, 860],
+    mobileSize: [1080, 1320],
   },
   {
     name: 'mehendi',
@@ -64,6 +69,35 @@ const clips = [
     desktopCrop: [2160, 1215, 0, 1060],
     desktopSize: [1920, 1080],
     mobileCrop: [2100, 2567, 30, 990],
+    mobileSize: [1080, 1320],
+  },
+  {
+    // Prasheel & Vinit's haldi carnival at Malligi Resort, Hampi (4K, 60 fps): the confetti dance
+    // floor under the striped drapes.
+    name: 'carnival',
+    version: 'v1',
+    source: 'IMG_5970',
+    hdr: true,
+    // Shorter than the others: the reel cuts to a split-screen grid at 28 s.
+    start: 20.6,
+    duration: 7.2,
+    desktopCrop: [2160, 1215, 0, 1650],
+    desktopSize: [1920, 1080],
+    mobileCrop: [2160, 2640, 0, 860],
+    mobileSize: [1080, 1320],
+  },
+  {
+    // Vasudha & Ojas's sunflower haldi at Botanix Nature Resort, Sohna (4K). The title stays on
+    // screen for the whole reel, so both crops start below it.
+    name: 'sunflower',
+    version: 'v1',
+    source: 'IMG_5923',
+    hdr: true,
+    start: 20,
+    duration: 10,
+    desktopCrop: [2160, 1215, 0, 1050],
+    desktopSize: [1920, 1080],
+    mobileCrop: [2160, 2640, 0, 860],
     mobileSize: [1080, 1320],
   },
   {
@@ -122,6 +156,10 @@ const reels = [
     copy: true,
     posterAt: 13,
   },
+  // December 2026, second batch: three 4K haldis.
+  { name: 'reel-goa-sunset-haldi', source: 'IMG_5961', hdr: true, posterAt: 44 },
+  { name: 'reel-hampi-haldi-carnival', source: 'IMG_5970', hdr: true, posterAt: 13 },
+  { name: 'reel-sohna-sunflower-haldi', source: 'IMG_5923', hdr: true, posterAt: 27 },
   // The two game reels, downloaded again from Instagram at 1080p with their sound (the earlier
   // copies were 540p). Originals: media-import/originals/<shortcode>.mkv
   {
@@ -219,13 +257,15 @@ if (process.argv.includes('--phone')) {
     ['mehendi', 'v2'],
     ['sangeet', 'v3'],
     ['games', 'v2'],
-    ['haldi', 'v2'],
+    ['haldi', 'v3', 'v2'],
     ['sufi', 'v1'],
+    ['carnival', 'v1'],
+    ['sunflower', 'v1'],
   ]
-  for (const [name, from] of phoneFilms) {
+  for (const [name, from, to = 'v1'] of phoneFilms) {
     if (only && !only.includes(name)) continue
     const input = path.join(heroOutput, `hero-${name}-mobile-${from}.mp4`)
-    const video = path.join(heroOutput, `hero-${name}-phone-v1.mp4`)
+    const video = path.join(heroOutput, `hero-${name}-phone-${to}.mp4`)
     run([
       '-i',
       input,
@@ -251,7 +291,7 @@ if (process.argv.includes('--phone')) {
       '-y',
       video.replace(/\.mp4$/, '-poster.jpg'),
     ])
-    console.log(`hero-${name}-phone-v1: 720 wide, ${megabytes(video)} MB`)
+    console.log(`hero-${name}-phone-${to}: 720 wide, ${megabytes(video)} MB`)
   }
   process.exit(0)
 }

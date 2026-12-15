@@ -65,8 +65,10 @@ export const HomePage: GlobalConfig = {
                   defaultValue: [
                     { label: 'Mehendi', source: 'mehendi', enabled: true },
                     { label: 'Sangeet', source: 'sangeet', enabled: true },
+                    { label: 'Haldi carnival', source: 'carnival', enabled: true },
                     { label: 'Games', source: 'games', enabled: true },
                     { label: 'Sufi night', source: 'sufi', enabled: true },
+                    { label: 'Sunflower haldi', source: 'sunflower', enabled: true },
                     { label: 'Haldi', source: 'haldi', enabled: true },
                   ],
                   admin: {
@@ -86,10 +88,12 @@ export const HomePage: GlobalConfig = {
                       options: [
                         { label: 'Wedding — approved film (no sound)', value: 'wedding' },
                         { label: 'Sangeet — approved film', value: 'sangeet' },
-                        { label: 'Haldi — approved film', value: 'haldi' },
+                        { label: 'Haldi by the sea, Goa — approved film', value: 'haldi' },
                         { label: 'Games — approved film', value: 'games' },
                         { label: 'Mehendi — approved film', value: 'mehendi' },
                         { label: 'Sufi night — approved film', value: 'sufi' },
+                        { label: 'Haldi carnival, Hampi — approved film', value: 'carnival' },
+                        { label: 'Sunflower haldi, Sohna — approved film', value: 'sunflower' },
                         { label: 'Your upload', value: 'upload' },
                       ],
                     },

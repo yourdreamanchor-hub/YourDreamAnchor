@@ -679,7 +679,7 @@ export interface Home {
     films?:
       | {
           label: string;
-          source: 'wedding' | 'sangeet' | 'haldi' | 'games' | 'mehendi' | 'sufi' | 'upload';
+          source: 'wedding' | 'sangeet' | 'haldi' | 'games' | 'mehendi' | 'sufi' | 'carnival' | 'sunflower' | 'upload';
           enabled?: boolean | null;
           /**
            * MP4, around 10–15 seconds. Used on computers.

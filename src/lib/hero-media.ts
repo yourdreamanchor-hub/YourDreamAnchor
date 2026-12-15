@@ -19,24 +19,35 @@ export type HeroFilm = {
 }
 
 // Rebuilt by scripts/build-hero-films.mjs from the original iPhone footage.
-const curatedFilm = (id: string, label: string, version: string): HeroFilm => ({
+const curatedFilm = (
+  id: string,
+  label: string,
+  version: string,
+  phoneVersion = 'v1',
+): HeroFilm => ({
   id,
   label,
   src: `/media/hero-${id}-desktop-${version}.mp4`,
   poster: `/media/hero-${id}-desktop-${version}-poster.jpg`,
   // Phones get light 720 px copies (build-hero-films.mjs --phone): same look, a third of the data.
-  mobileSrc: `/media/hero-${id}-phone-v1.mp4`,
-  mobilePoster: `/media/hero-${id}-phone-v1-poster.jpg`,
+  mobileSrc: `/media/hero-${id}-phone-${phoneVersion}.mp4`,
+  mobilePoster: `/media/hero-${id}-phone-${phoneVersion}-poster.jpg`,
   audio: true,
 })
 const additionalFilms: HeroFilm[] = [
   curatedFilm('mehendi', 'Mehendi', 'v2'),
   curatedFilm('sangeet', 'Sangeet', 'v3'),
   curatedFilm('games', 'Games', 'v2'),
-  curatedFilm('haldi', 'Haldi', 'v2'),
+  // v3: the 4K sunset haldi by the sea in Goa (December 2026).
+  curatedFilm('haldi', 'Haldi', 'v3', 'v2'),
 ]
 /** Selectable in the CMS film list; not part of the fallback line-up for older content. */
-const sufiFilm = curatedFilm('sufi', 'Sufi night', 'v1')
+const cmsOnlyFilms: HeroFilm[] = [
+  curatedFilm('sufi', 'Sufi night', 'v1'),
+  // December 2026: the Hampi haldi carnival and the Sohna sunflower haldi, both shot in 4K.
+  curatedFilm('carnival', 'Haldi carnival', 'v1'),
+  curatedFilm('sunflower', 'Sunflower haldi', 'v1'),
+]
 
 /** Use the approved export for the original film; new CMS uploads keep their own video and poster. */
 export function heroMedia(
@@ -58,7 +69,7 @@ export function heroFilms(
     const presets = [
       { ...approvedHero, id: 'wedding', label: 'Wedding' },
       ...additionalFilms,
-      sufiFilm,
+      ...cmsOnlyFilms,
     ]
     const films = configured
       .filter((row) => row.enabled !== false)

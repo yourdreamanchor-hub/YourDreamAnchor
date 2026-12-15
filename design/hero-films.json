@@ -4,43 +4,43 @@
   "exports": [
     {
       "name": "haldi",
-      "source": "media-import/originals/IMG_3836.MP4",
-      "start": 17,
-      "duration": 12,
+      "source": "media-import/originals/IMG_5961.MP4",
+      "start": 41,
+      "duration": 10,
       "device": "desktop",
       "crop": [
-        1080,
-        608,
+        2160,
+        1215,
         0,
-        400
+        1050
       ],
       "dimensions": [
-        1080,
-        608
+        1920,
+        1080
       ],
-      "video": "public/media/hero-haldi-desktop-v2.mp4",
-      "poster": "public/media/hero-haldi-desktop-v2-poster.jpg",
-      "bytes": 8152271
+      "video": "public/media/hero-haldi-desktop-v3.mp4",
+      "poster": "public/media/hero-haldi-desktop-v3-poster.jpg",
+      "bytes": 6860941
     },
     {
       "name": "haldi",
-      "source": "media-import/originals/IMG_3836.MP4",
-      "start": 17,
-      "duration": 12,
+      "source": "media-import/originals/IMG_5961.MP4",
+      "start": 41,
+      "duration": 10,
       "device": "mobile",
       "crop": [
-        1080,
-        1720,
+        2160,
+        2640,
         0,
-        40
+        860
       ],
       "dimensions": [
         1080,
-        1720
+        1320
       ],
-      "video": "public/media/hero-haldi-mobile-v2.mp4",
-      "poster": "public/media/hero-haldi-mobile-v2-poster.jpg",
-      "bytes": 7326147
+      "video": "public/media/hero-haldi-mobile-v3.mp4",
+      "poster": "public/media/hero-haldi-mobile-v3-poster.jpg",
+      "bytes": 6190533
     },
     {
       "name": "mehendi",
@@ -161,6 +161,86 @@
       "video": "public/media/hero-sufi-mobile-v1.mp4",
       "poster": "public/media/hero-sufi-mobile-v1-poster.jpg",
       "bytes": 6149749
+    },
+    {
+      "name": "carnival",
+      "source": "media-import/originals/IMG_5970.MP4",
+      "start": 20.6,
+      "duration": 7.2,
+      "device": "desktop",
+      "crop": [
+        2160,
+        1215,
+        0,
+        1650
+      ],
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "video": "public/media/hero-carnival-desktop-v1.mp4",
+      "poster": "public/media/hero-carnival-desktop-v1-poster.jpg",
+      "bytes": 4993701
+    },
+    {
+      "name": "carnival",
+      "source": "media-import/originals/IMG_5970.MP4",
+      "start": 20.6,
+      "duration": 7.2,
+      "device": "mobile",
+      "crop": [
+        2160,
+        2640,
+        0,
+        860
+      ],
+      "dimensions": [
+        1080,
+        1320
+      ],
+      "video": "public/media/hero-carnival-mobile-v1.mp4",
+      "poster": "public/media/hero-carnival-mobile-v1-poster.jpg",
+      "bytes": 4532843
+    },
+    {
+      "name": "sunflower",
+      "source": "media-import/originals/IMG_5923.MP4",
+      "start": 20,
+      "duration": 10,
+      "device": "desktop",
+      "crop": [
+        2160,
+        1215,
+        0,
+        1050
+      ],
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "video": "public/media/hero-sunflower-desktop-v1.mp4",
+      "poster": "public/media/hero-sunflower-desktop-v1-poster.jpg",
+      "bytes": 6954875
+    },
+    {
+      "name": "sunflower",
+      "source": "media-import/originals/IMG_5923.MP4",
+      "start": 20,
+      "duration": 10,
+      "device": "mobile",
+      "crop": [
+        2160,
+        2640,
+        0,
+        860
+      ],
+      "dimensions": [
+        1080,
+        1320
+      ],
+      "video": "public/media/hero-sunflower-mobile-v1.mp4",
+      "poster": "public/media/hero-sunflower-mobile-v1-poster.jpg",
+      "bytes": 6227578
     },
     {
       "name": "games",

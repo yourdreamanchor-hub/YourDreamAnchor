@@ -371,6 +371,34 @@ describe('the curated hero films', () => {
     ])
   })
 
+  it('plays the 4K December haldis: Goa as Haldi, plus the Hampi carnival and Sohna sunflower haldi', () => {
+    const lineup = heroFilms(undefined, undefined, [
+      { id: 'c', label: 'Haldi carnival', source: 'carnival' },
+      { id: 'f', label: 'Sunflower haldi', source: 'sunflower' },
+      { id: 'h', label: 'Haldi', source: 'haldi' },
+    ])
+    expect(lineup).toEqual([
+      expect.objectContaining({
+        src: '/media/hero-carnival-desktop-v1.mp4',
+        mobileSrc: '/media/hero-carnival-phone-v1.mp4',
+        mobilePoster: '/media/hero-carnival-phone-v1-poster.jpg',
+        audio: true,
+      }),
+      expect.objectContaining({
+        src: '/media/hero-sunflower-desktop-v1.mp4',
+        mobileSrc: '/media/hero-sunflower-phone-v1.mp4',
+        audio: true,
+      }),
+      expect.objectContaining({
+        src: '/media/hero-haldi-desktop-v3.mp4',
+        poster: '/media/hero-haldi-desktop-v3-poster.jpg',
+        mobileSrc: '/media/hero-haldi-phone-v2.mp4',
+        mobilePoster: '/media/hero-haldi-phone-v2-poster.jpg',
+        audio: true,
+      }),
+    ])
+  })
+
   it('keeps a custom CMS video and a poster-only hero independent of the curated lineup', () => {
     expect(heroFilms('https://example.com/new-film.mp4', '/custom.jpg')).toEqual([
       {

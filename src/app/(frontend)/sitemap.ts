@@ -5,7 +5,9 @@ import { cityPath, isInCity } from '@/lib/locations'
 import { asMedia, mediaUrl } from '@/lib/media'
 import { absolutePublicURL, canonicalURL, latestModified } from '@/lib/seo'
 
-export const revalidate = 60
+// Built on every request: a cached copy refreshed by an admin save can capture the database before
+// the save is committed, and then stays out of date. Search engines fetch it rarely; it is cheap.
+export const dynamic = 'force-dynamic'
 
 // Next.js writes sitemap video fields as they are, so text with "&" must be escaped here.
 const xmlText = (value: string) =>

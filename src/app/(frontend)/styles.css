@@ -4024,17 +4024,21 @@ html:has(main :target) .brand-intro {
 
 .post-photos img {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  /* The height attribute (the photo's pixel height) would otherwise win over the aspect ratio. */
+  height: auto;
+  /* Square keeps a pair from towering over the text; portraits stay framed on the person. */
+  aspect-ratio: 1 / 1;
   object-fit: cover;
+  object-position: 50% 35%;
   border-radius: var(--radius);
 }
 
 .post-photos--2 img:nth-child(2) {
-  transform: translateY(28px);
+  transform: translateY(20px);
 }
 
 .post-photos--2 .post-caption {
-  margin-top: 42px;
+  margin-top: 34px;
 }
 
 .post-photos--1 img {

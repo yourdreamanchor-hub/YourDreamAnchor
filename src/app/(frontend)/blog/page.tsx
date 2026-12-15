@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/site/SiteFooter'
 import { WhatsAppFloat } from '@/components/site/WhatsAppButton'
 import { PostCard } from '@/components/site/blog/PostCard'
 import { blogPath } from '@/lib/blog'
-import { getCityPages, getPosts, getSiteData } from '@/lib/data'
+import { getPosts, getSiteData } from '@/lib/data'
 import { mediaUrl } from '@/lib/media'
 import { blogGraph, pageMetadata, serializeJsonLd } from '@/lib/seo'
 import { selectedLogo } from '@/lib/site-content'
@@ -27,11 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  const [{ settings }, pages, posts] = await Promise.all([
-    getSiteData(),
-    getCityPages(),
-    getPosts(),
-  ])
+  const [{ settings }, posts] = await Promise.all([getSiteData(), getPosts()])
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
   const [featured, ...rest] = posts
   const graph = blogGraph(
@@ -115,7 +111,7 @@ export default async function BlogPage() {
       {whatsapp && settings.showWhatsAppButton !== false && (
         <WhatsAppFloat href={whatsapp} name={settings.anchorName.split(' ')[0]} />
       )}
-      <SiteFooter settings={settings} cityPages={pages} bookingHref="/#contact" />
+      <SiteFooter settings={settings} bookingHref="/#contact" />
     </>
   )
 }

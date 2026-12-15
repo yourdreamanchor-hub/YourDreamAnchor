@@ -1,7 +1,6 @@
 import React from 'react'
 import Link from 'next/link'
-import type { CityPage, SiteSetting } from '@/payload-types'
-import { cityInfo, cityPath } from '@/lib/locations'
+import type { SiteSetting } from '@/payload-types'
 import { mediaUrl } from '@/lib/media'
 import { selectedLogo } from '@/lib/site-content'
 import { whatsappUrl } from '@/lib/whatsapp'
@@ -9,11 +8,9 @@ import { BrandMark } from './BrandMark'
 
 export function SiteFooter({
   settings,
-  cityPages,
   bookingHref = '#contact',
 }: {
   settings: SiteSetting
-  cityPages: CityPage[]
   bookingHref?: string
 }) {
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
@@ -53,15 +50,9 @@ export function SiteFooter({
           <Link href="/blog">Blog</Link>
           <Link href="/privacy">Privacy</Link>
         </div>
-        {cityPages.length > 0 && (
-          <nav className="footer__cities" aria-label="Wedding hosting by city">
-            {cityPages.map((page) => (
-              <Link key={page.city} href={cityPath(page.city)}>
-                Wedding & event anchor in {cityInfo(page.city).label}
-              </Link>
-            ))}
-          </nav>
-        )}
+        <p className="footer__tagline">
+          Your destination. <em>My vibe.</em>
+        </p>
         <p className="footer__copy muted">
           © {new Date().getFullYear()} {settings.brandName}.{' '}
           {settings.footerNote ?? 'All celebrations reserved.'}

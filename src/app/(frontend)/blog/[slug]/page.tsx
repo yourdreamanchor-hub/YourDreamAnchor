@@ -22,7 +22,7 @@ import {
   readingMinutes,
   wordCount,
 } from '@/lib/blog'
-import { getCityPages, getPost, getPosts, getSiteData } from '@/lib/data'
+import { getPost, getPosts, getSiteData } from '@/lib/data'
 import { mediaUrl } from '@/lib/media'
 import { articleGraph, latestModified, pageMetadata, serializeJsonLd } from '@/lib/seo'
 import { selectedLogo } from '@/lib/site-content'
@@ -61,11 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const post = await postData(params)
-  const [{ home, settings }, pages, posts] = await Promise.all([
-    getSiteData(),
-    getCityPages(),
-    getPosts(),
-  ])
+  const [{ home, settings }, posts] = await Promise.all([getSiteData(), getPosts()])
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
   const bookingLabel = settings.bookingLabel || 'Book a date'
   const sections = postSections(post.body)
@@ -266,7 +262,7 @@ export default async function PostPage({ params }: Props) {
       {whatsapp && settings.showWhatsAppButton !== false && (
         <WhatsAppFloat href={whatsapp} name={firstName} />
       )}
-      <SiteFooter settings={settings} cityPages={pages} />
+      <SiteFooter settings={settings} />
     </>
   )
 }

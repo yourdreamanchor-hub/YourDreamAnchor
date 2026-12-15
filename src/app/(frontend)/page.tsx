@@ -482,7 +482,7 @@ export default async function HomePage() {
         <WhatsAppFloat href={whatsapp} name={settings.anchorName.split(' ')[0]} />
       )}
 
-      <SiteFooter settings={settings} cityPages={cityPages} />
+      <SiteFooter settings={settings} />
     </>
   )
 }

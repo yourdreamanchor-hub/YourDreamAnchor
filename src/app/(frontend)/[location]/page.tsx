@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CityPage({ params }: Props) {
-  const { home, settings, pages, page, city, image, films } = await pageData(params)
+  const { home, settings, page, city, image, films } = await pageData(params)
   const cityName = cityInfo(city).label
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
   const links = [
@@ -230,7 +230,7 @@ export default async function CityPage({ params }: Props) {
       {whatsapp && settings.showWhatsAppButton !== false && (
         <WhatsAppFloat href={whatsapp} name={settings.anchorName.split(' ')[0]} />
       )}
-      <SiteFooter settings={settings} cityPages={pages} />
+      <SiteFooter settings={settings} />
     </>
   )
 }

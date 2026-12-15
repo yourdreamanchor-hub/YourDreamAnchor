@@ -10,9 +10,11 @@ import { BrandMark } from './BrandMark'
 export function SiteFooter({
   settings,
   cityPages,
+  bookingHref = '#contact',
 }: {
   settings: SiteSetting
   cityPages: CityPage[]
+  bookingHref?: string
 }) {
   const whatsapp = whatsappUrl(settings.whatsapp, settings.whatsappMessage)
   const floatingAction = Boolean(whatsapp && settings.showWhatsAppButton !== false)
@@ -47,7 +49,7 @@ export function SiteFooter({
               WhatsApp
             </a>
           )}
-          <a href="#contact">{settings.bookingLabel || 'Book a date'}</a>
+          <a href={bookingHref}>{settings.bookingLabel || 'Book a date'}</a>
           <Link href="/blog">Blog</Link>
           <Link href="/privacy">Privacy</Link>
         </div>

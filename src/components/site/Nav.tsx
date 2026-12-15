@@ -36,6 +36,8 @@ export function Nav({
   links = defaultLinks,
   bookingLabel = 'Book a date',
   transitionLogo = true,
+  homeHref = '#top',
+  bookingHref = '#contact',
 }: {
   brand: string
   instagram?: string | null
@@ -43,6 +45,10 @@ export function Nav({
   links?: { href: string; label: string }[]
   bookingLabel?: string
   transitionLogo?: boolean
+  /** Where the logo goes: the top of the home page, or the home page from any other page. */
+  homeHref?: string
+  /** Where the booking button goes; pages without a booking form send visitors home to it. */
+  bookingHref?: string
 }) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -188,7 +194,12 @@ export function Nav({
       className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}
     >
       <div className="nav__inner">
-        <a href="#top" className="nav__brand" aria-label={brand} onClick={() => closeMenu('#top')}>
+        <a
+          href={homeHref}
+          className="nav__brand"
+          aria-label={homeHref === '#top' ? brand : `${brand} home page`}
+          onClick={() => closeMenu(homeHref)}
+        >
           <span ref={wordmark} className="nav__wordmark" aria-hidden="true">
             <span className="nav__brand-name">{brandWordmark(brand)}</span>
           </span>
@@ -260,18 +271,18 @@ export function Nav({
               </a>
             )}
             <a
-              href="#contact"
+              href={bookingHref}
               className="btn btn--gold nav__mobile-cta"
-              onClick={() => closeMenu('#contact')}
+              onClick={() => closeMenu(bookingHref)}
             >
               {bookingLabel} <Arrow />
             </a>
           </div>
         </nav>
         <a
-          href="#contact"
+          href={bookingHref}
           className="btn btn--gold btn--sm nav__cta"
-          onClick={() => closeMenu('#contact')}
+          onClick={() => closeMenu(bookingHref)}
         >
           {bookingLabel} <Arrow />
         </a>

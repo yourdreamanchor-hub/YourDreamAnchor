@@ -61,6 +61,8 @@ export default async function BlogPage() {
         ]}
         bookingLabel={settings.bookingLabel || 'Book a date'}
         transitionLogo={settings.headerLogoTransition !== false}
+        homeHref="/"
+        bookingHref="/#contact"
       />
       <main id="top" className="blog-page">
         <section className="container blog-opening">
@@ -113,7 +115,7 @@ export default async function BlogPage() {
       {whatsapp && settings.showWhatsAppButton !== false && (
         <WhatsAppFloat href={whatsapp} name={settings.anchorName.split(' ')[0]} />
       )}
-      <SiteFooter settings={settings} cityPages={pages} />
+      <SiteFooter settings={settings} cityPages={pages} bookingHref="/#contact" />
     </>
   )
 }

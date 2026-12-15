@@ -108,6 +108,7 @@ export default async function PostPage({ params }: Props) {
         ]}
         bookingLabel={bookingLabel}
         transitionLogo={settings.headerLogoTransition !== false}
+        homeHref="/"
       />
       <ReadingProgress target=".post-article" />
       <main id="top" className="post-page">

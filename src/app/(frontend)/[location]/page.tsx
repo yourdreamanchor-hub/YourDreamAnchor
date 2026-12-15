@@ -83,6 +83,7 @@ export default async function CityPage({ params }: Props) {
         links={links}
         bookingLabel={settings.bookingLabel || 'Book a date'}
         transitionLogo={settings.headerLogoTransition !== false}
+        homeHref="/"
       />
       <main id="top" className="city-page">
         <section className="container city-opening">

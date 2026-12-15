@@ -17,6 +17,7 @@ export type ReelCard = {
   mediaSource?: 'upload' | 'youtube'
   youtubeUrl?: string | null
   orientation?: 'portrait' | 'landscape'
+  isNew?: boolean
 }
 
 type TileProps = { reel: ReelCard; onOpen: (button: HTMLButtonElement) => void }
@@ -38,7 +39,7 @@ function FilmTile({ reel, onOpen }: TileProps) {
 
   return (
     <button
-      className="wedding-film"
+      className={`wedding-film wedding-film--${reel.category}`}
       data-reveal="card"
       onClick={(event) => onOpen(event.currentTarget)}
       aria-label={`Play: ${reel.title}`}
@@ -63,19 +64,23 @@ function FilmTile({ reel, onOpen }: TileProps) {
         ) : !youtube && reel.video ? (
           <video src={reel.video} poster={reel.poster} muted playsInline preload="none" />
         ) : null}
-        <span className="wedding-film__play" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-            <path d="m9 5 11 7-11 7V5Z" />
-          </svg>
-        </span>
+      </span>
+      <span className="wedding-film__shade" aria-hidden="true" />
+      <span className="wedding-film__tag">{reel.categoryLabel}</span>
+      <span className="wedding-film__play" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="m9 5 11 7-11 7V5Z" />
+        </svg>
       </span>
       <span className="wedding-film__details">
-        <span className="wedding-film__source">
-          {youtube && <YouTubeIcon />}
-          {reel.categoryLabel}
-        </span>
         <strong>{reel.title}</strong>
-        {reel.location && <small>{reel.location}</small>}
+        {(reel.location || youtube) && (
+          <small>
+            {youtube && <YouTubeIcon />}
+            {[youtube && 'Full film', reel.location].filter(Boolean).join(' · ')}
+          </small>
+        )}
+        {reel.caption && <span className="wedding-film__caption">{reel.caption}</span>}
       </span>
     </button>
   )
@@ -125,7 +130,7 @@ function ReelTile({ reel, onOpen }: TileProps) {
 
   return (
     <button
-      className={`reel reel--${reel.category}`}
+      className={`reel reel--${reel.category}${reel.isNew ? ' is-new' : ''}`}
       data-reveal="card"
       onMouseEnter={play}
       onMouseLeave={stop}
@@ -147,7 +152,10 @@ function ReelTile({ reel, onOpen }: TileProps) {
         preload="none"
       />
       <span className="reel__shade" />
-      <span className="reel__tag">{reel.categoryLabel}</span>
+      <span className="reel__tags">
+        <span className="reel__tag">{reel.categoryLabel}</span>
+        {reel.isNew && <span className="reel__new">New</span>}
+      </span>
       <span className="reel__play" aria-hidden>
         ▶
       </span>
@@ -215,7 +223,7 @@ export function Moments({
     const clips = filtered.filter(
       (r) => r.mediaSource !== 'youtube' && r.orientation !== 'landscape',
     )
-    return { films, clips, shown: [...films, ...clips] }
+    return { films, clips, shown: [...clips, ...films] }
   }, [filter, playable])
   const activeIndex = shown.findIndex((reel) => reel.id === active)
   const current = activeIndex >= 0 ? shown[activeIndex] : null
@@ -298,20 +306,6 @@ export function Moments({
         )}
       </div>
 
-      {films.length > 0 && (
-        <div className="wedding-films" data-reveal-group>
-          {films.map((r) => (
-            <FilmTile
-              key={`${r.id}:${r.poster}:${r.youtubeUrl}`}
-              reel={r}
-              onOpen={(button) => {
-                openerRef.current = button
-                setActive(r.id)
-              }}
-            />
-          ))}
-        </div>
-      )}
       {clips.length > 0 && (
         <div className="reels" data-reveal-group>
           {clips.map((r) => (
@@ -327,6 +321,23 @@ export function Moments({
         </div>
       )}
 
+      {films.length > 0 && (
+        <>
+          <h3 className="moments__subhead">Full wedding films</h3>
+          <div className="wedding-films" data-reveal-group>
+            {films.map((r) => (
+              <FilmTile
+                key={`${r.id}:${r.poster}:${r.youtubeUrl}`}
+                reel={r}
+                onOpen={(button) => {
+                  openerRef.current = button
+                  setActive(r.id)
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
       <dialog
         ref={dialogRef}
         className={`lightbox ${current?.orientation === 'landscape' ? 'lightbox--landscape' : ''}`}
